@@ -1,0 +1,712 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Nine Signs</title>
+<meta name="claude:search" content="A number puzzle game on a 3 by 3 grid of plus, minus, times and divide squares. Nine random digits arrive one at a time and the player places each on a free square to finish with the largest number. Scored against an optimal solver and against perfect hindsight. Light paper look with coloured signs.">
+<meta name="description" content="Nine squares, each with a sign. Nine digits, drawn one by one. Place each digit and finish with the largest number you can, against a solver that plays the odds perfectly.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:ital,wght@0,300;0,400;0,600;1,300;1,400;1,600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    color-scheme:light;
+    --paper:#f5efe3;
+    --paper2:#ece3d1;
+    --ink:#1d2340;
+    --soft:rgba(29,35,64,.66);
+    --faint:rgba(29,35,64,.38);
+    --line:rgba(29,35,64,.14);
+    --o0:#2c8a7c; --o0t:#dcefe9;   /* plus   */
+    --o1:#c9533b; --o1t:#f6e0d8;   /* minus  */
+    --o2:#c08a12; --o2t:#f6ebcc;   /* times  */
+    --o3:#6a58b0; --o3t:#e6e0f4;   /* divide */
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0}
+  body{
+    min-height:100vh;
+    background:radial-gradient(120% 80% at 50% 0%, #fbf7ef 0%, var(--paper) 55%, var(--paper2) 100%);
+    color:var(--ink);
+    font-family:"Spectral",Georgia,serif;font-weight:300;
+    -webkit-font-smoothing:antialiased;
+  }
+  .num{font-variant-numeric:lining-nums tabular-nums}
+  .wrap{
+    max-width:480px;margin:0 auto;
+    padding:26px 18px 40px;padding-top:calc(26px + env(safe-area-inset-top));
+    text-align:center;
+  }
+  h1{font-weight:600;font-style:italic;font-size:clamp(2.1rem,9vw,2.8rem);margin:0;line-height:1.05}
+  .tag{margin:8px 0 0;font-size:.98rem;font-style:italic;color:var(--soft);letter-spacing:.03em}
+
+  .status{margin:20px 0 0;font-size:.9rem;letter-spacing:.12em;text-transform:lowercase;color:var(--soft)}
+  .status b{color:var(--ink);font-weight:600}
+  .top{display:flex;align-items:flex-end;justify-content:center;gap:26px;margin:10px 0 18px}
+  .cur{min-width:150px}
+  .cur .val{font-size:clamp(2.6rem,12vw,3.4rem);font-weight:600;line-height:1;letter-spacing:-.01em}
+  .lab{display:block;margin-top:6px;font-size:.78rem;letter-spacing:.14em;text-transform:lowercase;color:var(--soft)}
+  .lab.small{letter-spacing:.06em;text-transform:none;font-style:italic;margin-top:3px;color:var(--faint)}
+  .nextbox{display:flex;flex-direction:column;align-items:center}
+  .tile{
+    width:64px;height:64px;border-radius:14px;
+    display:flex;align-items:center;justify-content:center;
+    background:var(--ink);color:var(--paper);
+    font-size:2.3rem;font-weight:600;
+    box-shadow:0 8px 20px rgba(29,35,64,.25);
+    transition:transform .25s ease, opacity .25s ease;
+  }
+  .tile.pop{animation:pop .35s ease}
+  .tile.gone{opacity:0;transform:scale(.8)}
+  @keyframes pop{0%{transform:scale(.6);opacity:0}70%{transform:scale(1.06);opacity:1}100%{transform:scale(1)}}
+
+  .grid{
+    display:grid;grid-template-columns:repeat(3,1fr);gap:10px;
+    width:min(100%,360px);margin:0 auto;
+  }
+  .sq{
+    position:relative;aspect-ratio:1/1;border-radius:16px;
+    border:1.5px solid var(--line);background:#fffdf8;
+    font-family:inherit;color:var(--ink);cursor:pointer;padding:0;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    transition:transform .15s ease, box-shadow .2s ease, background .3s ease, border-color .3s;
+    box-shadow:0 2px 0 rgba(29,35,64,.06);
+  }
+  .sq:hover:not(.used){transform:translateY(-2px);box-shadow:0 8px 18px rgba(29,35,64,.12)}
+  .sq:active:not(.used){transform:translateY(0) scale(.98)}
+  .sq .sg{font-size:clamp(2.4rem,11vw,3.2rem);font-weight:400;line-height:1}
+  .sq .pv{margin-top:6px;font-size:.88rem;color:var(--soft);min-height:1.2em}
+  .sq .key{position:absolute;top:6px;left:9px;font-size:.7rem;color:var(--faint)}
+  .sq.used{cursor:default}
+  .sq.used .sg{font-size:clamp(1.6rem,7.5vw,2.1rem);font-weight:600}
+  .sq.used .pv{font-style:italic;font-size:.8rem}
+  .o0 .sg{color:var(--o0)} .o1 .sg{color:var(--o1)} .o2 .sg{color:var(--o2)} .o3 .sg{color:var(--o3)}
+  .sq.used.o0{background:var(--o0t);border-color:transparent}
+  .sq.used.o1{background:var(--o1t);border-color:transparent}
+  .sq.used.o2{background:var(--o2t);border-color:transparent}
+  .sq.used.o3{background:var(--o3t);border-color:transparent}
+  .sq.flash{animation:flash .6s ease}
+  @keyframes flash{0%{transform:scale(1)}40%{transform:scale(1.07)}100%{transform:scale(1)}}
+
+  .fly{
+    position:fixed;z-index:5;pointer-events:none;
+    width:64px;height:64px;border-radius:14px;
+    display:flex;align-items:center;justify-content:center;
+    background:var(--ink);color:var(--paper);font-size:2.3rem;font-weight:600;
+    transition:transform .38s cubic-bezier(.3,.7,.3,1), opacity .38s ease;
+  }
+
+  .ctrl{display:flex;justify-content:center;gap:8px;margin:18px 0 0;flex-wrap:wrap}
+  .ctrl button{
+    font-family:inherit;font-size:.92rem;font-weight:400;color:var(--soft);
+    background:transparent;border:1px solid var(--line);border-radius:999px;
+    padding:7px 16px;cursor:pointer;letter-spacing:.04em;
+    transition:color .2s,border-color .2s,background .2s;
+  }
+  .ctrl button:hover{color:var(--ink);border-color:var(--soft)}
+  .ctrl button.main{color:var(--paper);background:var(--ink);border-color:var(--ink);font-weight:600}
+  .tally{margin:14px 0 0;font-size:.88rem;color:var(--soft);font-style:italic;min-height:1.3em}
+
+  .how{margin:30px auto 0;max-width:420px;font-size:.96rem;line-height:1.58;color:var(--soft);text-align:left}
+  .how h3{font-size:1rem;font-weight:600;font-style:italic;color:var(--ink);margin:18px 0 6px}
+  .how p{margin:0 0 10px}
+  .how .s0{color:var(--o0);font-weight:600} .how .s1{color:var(--o1);font-weight:600}
+  .how .s2{color:var(--o2);font-weight:600} .how .s3{color:var(--o3);font-weight:600}
+
+  /* result card */
+  .modal{
+    position:fixed;inset:0;z-index:6;display:none;
+    align-items:flex-start;justify-content:center;padding:24px 16px;overflow-y:auto;
+    background:rgba(29,35,64,.38);opacity:0;transition:opacity .45s ease;
+  }
+  .modal.show{display:flex}
+  .modal.in{opacity:1}
+  .card{
+    width:100%;max-width:400px;margin:auto 0;
+    border-radius:18px;padding:24px 20px 20px;
+    background:#fffdf8;box-shadow:0 30px 80px rgba(29,35,64,.35);
+    transform:translateY(10px);transition:transform .45s ease;text-align:center;
+  }
+  .modal.in .card{transform:none}
+  .card h2{margin:0;font-weight:600;font-style:italic;font-size:1.75rem;line-height:1.15}
+  .card .verdict{margin:8px 0 0;font-size:1rem;line-height:1.45;color:var(--soft);font-style:italic}
+  .score{display:flex;justify-content:center;gap:30px;margin:18px 0 2px}
+  .score div{min-width:100px}
+  .score b{display:block;font-size:2.7rem;line-height:1;font-weight:600}
+  .score b.solver{color:var(--o3)}
+  .score span{display:block;margin-top:6px;font-size:.78rem;letter-spacing:.12em;text-transform:lowercase;color:var(--soft)}
+  .outof{font-size:.82rem;color:var(--faint);font-style:italic;margin:4px 0 0}
+  table.facts{margin:16px auto 0;border-collapse:collapse;font-size:.95rem;text-align:left}
+  table.facts td{padding:4px 8px;border-top:1px solid var(--line)}
+  table.facts td:last-child{text-align:right;font-weight:600}
+  .explain{margin:12px 0 0;font-size:.88rem;line-height:1.5;color:var(--soft);text-align:left}
+  .card .ctrl{margin-top:16px}
+
+  .review{display:none;text-align:left;margin-top:18px;padding-top:14px;border-top:1px solid var(--line)}
+  .review.open{display:block}
+  .minis{display:flex;justify-content:space-between;gap:10px}
+  .mini{flex:1 1 0;min-width:0;text-align:center}
+  .mini .mg{display:grid;grid-template-columns:repeat(3,1fr);gap:3px}
+  .mini .mc{position:relative;aspect-ratio:1/1;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:.86rem;font-weight:600;line-height:1;white-space:nowrap}
+  .mini .mc small{position:absolute;top:2px;right:4px;font-size:.58rem;font-weight:400;color:var(--faint)}
+  .legend{margin:10px 0 0;font-size:.8rem;font-style:italic;color:var(--faint);text-align:center}
+  .mini .mc.o0{background:var(--o0t);color:var(--o0)} .mini .mc.o1{background:var(--o1t);color:var(--o1)}
+  .mini .mc.o2{background:var(--o2t);color:var(--o2)} .mini .mc.o3{background:var(--o3t);color:var(--o3)}
+  .mini .lab{margin-top:5px;font-size:.68rem}
+  .mini .fin{font-size:.82rem;margin-top:2px;color:var(--ink)}
+  .rounds{margin:16px 0 0;padding:0;list-style:none}
+  .rounds li{padding:9px 0;border-top:1px solid var(--line);font-size:.9rem;line-height:1.5;color:var(--soft)}
+  .rounds li b{color:var(--ink);font-weight:600}
+  .rounds li .ok{color:var(--o0);font-weight:600}
+  .rounds li .miss{color:var(--o1);font-weight:600}
+  .rounds .c0{color:var(--o0);font-weight:600} .rounds .c1{color:var(--o1);font-weight:600}
+  .rounds .c2{color:var(--o2);font-weight:600} .rounds .c3{color:var(--o3);font-weight:600}
+
+  footer{margin-top:44px;font-size:.78rem;letter-spacing:.34em;text-transform:lowercase}
+  footer a{color:var(--faint);text-decoration:none;font-style:italic;transition:color .2s}
+  footer a:hover{color:var(--o3)}
+  footer .with{color:var(--faint);opacity:.6;font-style:italic}
+  @media (prefers-reduced-motion:reduce){ .fly,.tile,.sq{transition:none;animation:none} }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Nine Signs</h1>
+  <p class="tag">Nine squares, nine digits, one number. Make it as large as you can.</p>
+
+  <p class="status" id="status"></p>
+  <div class="top">
+    <div class="cur">
+      <div class="val num" id="cur">0</div>
+      <span class="lab">your number</span>
+      <span class="lab small num" id="startedAt"></span>
+    </div>
+    <div class="nextbox">
+      <div class="tile num" id="tile">5</div>
+      <span class="lab">next digit</span>
+      <span class="lab small">&nbsp;</span>
+    </div>
+  </div>
+
+  <div class="grid" id="grid"></div>
+
+  <div class="ctrl">
+    <button id="newBtn">New game</button>
+  </div>
+  <p class="tally" id="tally"></p>
+
+  <div class="how">
+    <h3>How to play</h3>
+    <p>The grid has nine squares, and each square carries a sign: <span class="s0">plus</span>, <span class="s1">minus</span>, <span class="s2">times</span> or <span class="s3">divided by</span>. The signs are drawn at random, but every grid has at least one of each.</p>
+    <p>You start with a number from 1 to 9. In each round a new digit from 1 to 9 is drawn, and you choose a free square for it. Your number is then combined with the new digit, using the sign of the square you chose. So if your number is 12, the new digit is 3 and you choose a times square, your number becomes 12 × 3 = 36. If you choose a minus square instead, it becomes 12 − 3 = 9.</p>
+    <p>Each square can be used only once. After nine rounds every square has been used, and the game is over. Your goal is to finish with the largest number you can. Small numbers under each free square show what your number would become if you chose that square now.</p>
+    <p>Every digit from 1 to 9 is equally likely in every round, whatever came before. You do not know which digits are still to come, so the question in each round is not only what helps now, but which signs you want to keep for later.</p>
+    <h3>How you are scored</h3>
+    <p>You play against a solver. The solver knows the grid and knows that every digit from 1 to 9 is equally likely, but, like you, it does not know which digits will come next. It always makes the choice that gives the highest final number on average. The solver gets the same starting number and the same digits, in the same order, as you do.</p>
+    <p>At the end we also look back with hindsight. Knowing all nine digits, what would have been the best way to use the squares, and what would have been the worst? Your score places your final number on a scale from 0 to 100, where 0 is the worst possible final number and 100 is the best possible final number. The solver gets a score on the same scale, so you can see how close you came to it, and how close it came to perfect hindsight.</p>
+    <p>On the keyboard, the keys 1 to 9 choose the squares, counted row by row from the top left.</p>
+  </div>
+
+  <footer><a href="https://steffenhuck.github.io">steffen huck</a> <span class="with">with claude</span></footer>
+</div>
+
+<div class="modal" id="modal">
+  <div class="card">
+    <h2 id="headline"></h2>
+    <p class="verdict" id="verdict"></p>
+    <div class="score">
+      <div><b class="num" id="youS">0</b><span>your score</span></div>
+      <div><b class="num solver" id="solS">0</b><span>the solver&rsquo;s score</span></div>
+    </div>
+    <p class="outof">both out of 100</p>
+    <table class="facts num" id="facts"></table>
+    <p class="explain" id="explain"></p>
+    <div class="ctrl">
+      <button class="main" id="againBtn">Play again</button>
+      <button id="reviewBtn">Look back at every round</button>
+    </div>
+    <div class="review" id="review">
+      <div class="minis" id="minis"></div>
+      <p class="legend">The small number in the corner of each square is the round in which that square was used.</p>
+      <ul class="rounds" id="rounds"></ul>
+      <div class="ctrl"><button class="main" id="againBtn2">Play again</button></div>
+    </div>
+  </div>
+</div>
+
+<script>
+// Exact optimal solver for the sign-grid game.
+// V_c(x): expected final value under optimal play, with c = remaining counts of (+, −, ×, ÷)
+// and current value x. Every operation is increasing and affine in x, so V_c is convex,
+// increasing and piecewise linear. We store it as an upper envelope of lines.
+
+const OPS = [
+  (x, d) => x + d,
+  (x, d) => x - d,
+  (x, d) => x * d,
+  (x, d) => x / d,
+];
+// affine form x -> p*x + q for op o and digit d
+function affine(o, d) {
+  if (o === 0) return [1, d];
+  if (o === 1) return [1, -d];
+  if (o === 2) return [d, 0];
+  return [1 / d, 0];
+}
+
+// Envelope: {a:[], b:[], xs:[]}; lines sorted by slope asc; xs[i] = breakpoint between line i and i+1
+function envFromLines(lines) {
+  lines.sort((u, v) => u[0] - v[0] || u[1] - v[1]);
+  const A = [], B = [];
+  for (let k = 0; k < lines.length; k++) {
+    let [a, b] = lines[k];
+    if (A.length && Math.abs(A[A.length - 1] - a) <= 1e-12 * Math.max(1, Math.abs(a))) {
+      // same slope (up to float noise): keep the larger intercept
+      if (b <= B[B.length - 1]) continue;
+      A.pop(); B.pop();
+    }
+    while (A.length >= 2) {
+      const n = A.length;
+      // intersection of line n-2 and n-1 vs n-2 and new
+      const x1 = (B[n - 2] - B[n - 1]) / (A[n - 1] - A[n - 2]);
+      const x2 = (B[n - 2] - b) / (a - A[n - 2]);
+      if (x2 <= x1 + 1e-12 * Math.max(1, Math.abs(x1))) { A.pop(); B.pop(); } else break;
+    }
+    A.push(a); B.push(b);
+  }
+  const xs = [];
+  for (let i = 0; i + 1 < A.length; i++) xs.push((B[i] - B[i + 1]) / (A[i + 1] - A[i]));
+  return { a: A, b: B, xs };
+}
+
+function envEval(F, x) {
+  let lo = 0, hi = F.xs.length; // find segment index
+  while (lo < hi) { const m = (lo + hi) >> 1; if (x < F.xs[m]) hi = m; else lo = m + 1; }
+  return F.a[lo] * x + F.b[lo];
+}
+
+// sum of several envelopes, scaled by s
+function envSum(list, s) {
+  // merge all breakpoints
+  let pts = [];
+  for (const F of list) for (const x of F.xs) pts.push(x);
+  pts.sort((u, v) => u - v);
+  // dedupe close points
+  const P = [];
+  for (const x of pts) if (!P.length || x - P[P.length - 1] > 1e-9 * Math.max(1, Math.abs(x))) P.push(x);
+  const idx = list.map(() => 0);
+  const A = [], B = [];
+  for (let seg = 0; seg <= P.length; seg++) {
+    // representative point inside segment
+    let a = 0, b = 0;
+    for (let k = 0; k < list.length; k++) {
+      const F = list[k];
+      // advance index: segment seg lies to the right of P[seg-1]
+      while (idx[k] < F.xs.length && seg > 0 && F.xs[idx[k]] <= P[seg - 1] + 1e-9 * Math.max(1, Math.abs(P[seg - 1]))) idx[k]++;
+      a += F.a[idx[k]]; b += F.b[idx[k]];
+    }
+    a *= s; b *= s;
+    if (A.length && Math.abs(A[A.length - 1] - a) <= 1e-12 * Math.max(1, Math.abs(a))) continue;
+    A.push(a); B.push(b);
+  }
+  // recompute breakpoints from consecutive lines (robust), and re-hull to be safe
+  return envFromLines(A.map((a, i) => [a, B[i]]));
+}
+
+function compose(F, p, q) {
+  // F(p x + q)
+  return F.a.map((a, i) => [a * p, a * q + F.b[i]]);
+}
+
+function key(c) { return c[0] * 1000 + c[1] * 100 + c[2] * 10 + c[3]; }
+
+// keep only the pieces of F that matter on [lo, hi], and drop pieces whose removal
+// changes F by less than a tiny tolerance (relative 1e-11 of the value)
+function clipSimplify(F, lo, hi) {
+  let i0 = 0, i1 = F.a.length - 1;
+  while (i0 < F.xs.length && F.xs[i0] <= lo) i0++;
+  while (i1 > 0 && F.xs[i1 - 1] >= hi) i1--;
+  const A = [], B = [];
+  for (let i = i0; i <= i1; i++) {
+    const a = F.a[i], b = F.b[i];
+    while (A.length >= 2) {
+      const n = A.length;
+      // would dropping line n-1 (between n-2 and the new line) cost more than tol?
+      const xs = (B[n - 2] - b) / (a - A[n - 2]);
+      const err = (A[n - 1] * xs + B[n - 1]) - (A[n - 2] * xs + B[n - 2]);
+      const tol = 1e-11 * Math.max(1, Math.abs(A[n - 1] * xs + B[n - 1]));
+      if (err < tol) { A.pop(); B.pop(); } else break;
+    }
+    A.push(a); B.push(b);
+  }
+  const xs = [];
+  for (let i = 0; i + 1 < A.length; i++) xs.push((B[i] - B[i + 1]) / (A[i + 1] - A[i]));
+  return { a: A, b: B, xs };
+}
+
+// range of values reachable after using the signs in `used`, from a start digit 1..9
+function reachRange(used) {
+  const memo = new Map();
+  function R(u) {
+    const k = key(u);
+    if (memo.has(k)) return memo.get(k);
+    let res;
+    if (u[0] + u[1] + u[2] + u[3] === 0) res = [1, 9];
+    else {
+      let lo = Infinity, hi = -Infinity;
+      for (let o = 0; o < 4; o++) {
+        if (!u[o]) continue;
+        const u2 = u.slice(); u2[o]--;
+        const [l, h] = R(u2);
+        for (const x of [l, h]) for (const d of [1, 9]) {
+          const y = OPS[o](x, d); if (y < lo) lo = y; if (y > hi) hi = y;
+        }
+      }
+      res = [lo, hi];
+    }
+    memo.set(k, res);
+    return res;
+  }
+  return R(used);
+}
+
+function buildSolver(counts) {
+  const memo = new Map();
+  function V(c) {
+    const k = key(c);
+    if (memo.has(k)) return memo.get(k);
+    let F;
+    if (c[0] + c[1] + c[2] + c[3] === 0) F = { a: [1], b: [0], xs: [] };
+    else {
+      const hs = [];
+      for (let d = 1; d <= 9; d++) {
+        const lines = [];
+        for (let o = 0; o < 4; o++) {
+          if (!c[o]) continue;
+          const c2 = c.slice(); c2[o]--;
+          const [p, q] = affine(o, d);
+          for (const L of compose(V(c2), p, q)) lines.push(L);
+        }
+        hs.push(envFromLines(lines));
+      }
+      F = envSum(hs, 1 / 9);
+    }
+    const used = counts.map((n, i) => n - c[i]);
+    const [lo, hi] = reachRange(used);
+    const pad = 1e-6 * Math.max(1, Math.abs(lo), Math.abs(hi));
+    F = clipSimplify(F, lo - pad, hi + pad);
+    memo.set(k, F);
+    return F;
+  }
+  V(counts);
+  return {
+    value(c, x) { return envEval(V(c), x); },
+    // expected final value of each available op given current x, digit d, remaining counts c
+    q(c, x, d) {
+      const out = [null, null, null, null];
+      for (let o = 0; o < 4; o++) {
+        if (!c[o]) continue;
+        const c2 = c.slice(); c2[o]--;
+        out[o] = envEval(V(c2), OPS[o](x, d));
+      }
+      return out;
+    },
+    memo,
+  };
+}
+
+// hindsight: best and worst final value over all orderings of signs, with known digits
+function hindsight(counts, x0, digits) {
+  let best = -Infinity, worst = Infinity, bestPath = null, worstPath = null;
+  const path = [];
+  function rec(c, x, k) {
+    if (k === digits.length) {
+      if (x > best) { best = x; bestPath = path.slice(); }
+      if (x < worst) { worst = x; worstPath = path.slice(); }
+      return;
+    }
+    for (let o = 0; o < 4; o++) {
+      if (!c[o]) continue;
+      c[o]--; path.push(o);
+      rec(c, OPS[o](x, digits[k]), k + 1);
+      path.pop(); c[o]++;
+    }
+  }
+  rec(counts.slice(), x0, 0);
+  return { best, worst, bestPath, worstPath };
+}
+
+
+
+// ---------- game ----------
+const SIGN = ['+', '−', '×', '÷'];
+const WORD = ['plus', 'minus', 'times', 'divided by'];
+const EPS = 1e-9;
+
+function rnd19() { return 1 + Math.floor(Math.random() * 9); }
+function countsOf(grid) { const c = [0, 0, 0, 0]; for (const o of grid) c[o]++; return c; }
+// iid uniform signs, redrawn until all four signs appear
+function drawGrid() {
+  for (;;) {
+    const g = Array.from({ length: 9 }, () => Math.floor(Math.random() * 4));
+    if (countsOf(g).every(n => n > 0)) return g;
+  }
+}
+function fmt(x) {
+  let r = Math.round(x * 100) / 100;
+  if (Math.abs(r) < 0.005) r = 0;
+  const s = Math.abs(r).toLocaleString('en-GB', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+  return (r < 0 ? '−' : '') + s;
+}
+
+const $ = id => document.getElementById(id);
+let G = null;          // current game
+let solver = null, solverFor = null;
+let busy = false;
+const tally = { n: 0, you: 0, sol: 0 };
+
+function newGame() {
+  const grid = drawGrid();
+  G = {
+    grid, counts: countsOf(grid),
+    used: Array(9).fill(null),
+    x0: rnd19(), digits: [], moves: [],
+    next: rnd19(), round: 0,
+  };
+  G.x = G.x0;
+  solver = null; solverFor = G;
+  busy = false;
+  closeModal();
+  render(true);
+  $('cur').textContent = fmt(G.x);
+  // build the solver once the page has painted
+  setTimeout(() => { if (solverFor === G && !solver) solver = buildSolver(G.counts); }, 60);
+}
+
+function remaining() {
+  const c = G.counts.slice();
+  for (const m of G.moves) c[m.o]--;
+  return c;
+}
+
+function render(fresh) {
+  $('status').innerHTML = G.round < 9
+    ? 'round <b class="num">' + (G.round + 1) + '</b> of 9'
+    : 'all nine squares used';
+  $('startedAt').textContent = 'started at ' + G.x0;
+  const tile = $('tile');
+  if (G.round < 9) {
+    tile.textContent = G.next;
+    tile.classList.remove('gone');
+    tile.classList.remove('pop'); void tile.offsetWidth; tile.classList.add('pop');
+  } else {
+    tile.classList.add('gone');
+  }
+  const gridEl = $('grid');
+  if (fresh) {
+    gridEl.innerHTML = '';
+    for (let i = 0; i < 9; i++) {
+      const b = document.createElement('button');
+      b.className = 'sq o' + G.grid[i];
+      b.dataset.i = i;
+      b.addEventListener('click', () => choose(i));
+      gridEl.appendChild(b);
+    }
+  }
+  for (let i = 0; i < 9; i++) {
+    const b = gridEl.children[i];
+    const o = G.grid[i], u = G.used[i];
+    b.className = 'sq o' + o + (u ? ' used' : '');
+    if (u) {
+      b.innerHTML = '<span class="sg num">' + SIGN[o] + ' ' + u.d + '</span><span class="pv">round ' + u.round + '</span>';
+      b.setAttribute('aria-label', WORD[o] + ' ' + u.d + ', used in round ' + u.round);
+    } else {
+      const res = G.round < 9 ? '= ' + fmt(OPS[o](G.x, G.next)) : '';
+      b.innerHTML = '<span class="key num">' + (i + 1) + '</span><span class="sg">' + SIGN[o] + '</span><span class="pv num">' + res + '</span>';
+      b.setAttribute('aria-label', WORD[o] + (res ? ', your number would become ' + res.slice(2) : ''));
+    }
+  }
+}
+
+function tweenNumber(from, to, ms) {
+  const el = $('cur');
+  const t0 = performance.now();
+  function step(t) {
+    const k = Math.min(1, (t - t0) / ms);
+    const e = 1 - Math.pow(1 - k, 3);
+    el.textContent = fmt(from + (to - from) * e);
+    if (k < 1) requestAnimationFrame(step); else el.textContent = fmt(to);
+  }
+  requestAnimationFrame(step);
+}
+
+function choose(i) {
+  if (busy || !G || G.round >= 9 || G.used[i]) return;
+  busy = true;
+  const o = G.grid[i], d = G.next;
+  const before = G.x, after = OPS[o](before, d);
+  G.moves.push({ i, o, d, x: before, c: remaining() });
+  G.digits.push(d);
+  G.used[i] = { d, round: G.round + 1 };
+  G.x = after;
+
+  // the digit flies into the square
+  const tile = $('tile'), sq = $('grid').children[i];
+  const tr = tile.getBoundingClientRect(), sr = sq.getBoundingClientRect();
+  const fly = document.createElement('div');
+  fly.className = 'fly num'; fly.textContent = d;
+  fly.style.left = tr.left + 'px'; fly.style.top = tr.top + 'px';
+  document.body.appendChild(fly);
+  tile.classList.add('gone');
+  const dx = sr.left + sr.width / 2 - (tr.left + tr.width / 2);
+  const dy = sr.top + sr.height / 2 - (tr.top + tr.height / 2);
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    fly.style.transform = 'translate(' + dx + 'px,' + dy + 'px) scale(.55)';
+    fly.style.opacity = '0.2';
+  }));
+  setTimeout(() => {
+    fly.remove();
+    G.round++;
+    if (G.round < 9) G.next = rnd19();
+    render(false);
+    sq.classList.add('flash');
+    setTimeout(() => sq.classList.remove('flash'), 650);
+    tweenNumber(before, after, 520);
+    if (G.round >= 9) setTimeout(finish, 1100);
+    else busy = false;
+  }, 390);
+}
+
+function argmax(q) {
+  let b = -1;
+  for (let o = 0; o < 4; o++) if (q[o] !== null && (b < 0 || q[o] > q[b] + EPS * Math.max(1, Math.abs(q[b])))) b = o;
+  return b;
+}
+
+// place a sequence of signs (with digits) onto the grid: first free square with that sign
+function placeOnGrid(grid, seq) {
+  const cells = Array(9).fill(null);
+  seq.forEach((s, k) => {
+    for (let i = 0; i < 9; i++) if (!cells[i] && grid[i] === s.o) { cells[i] = { o: s.o, d: s.d, round: k + 1 }; break; }
+  });
+  return cells;
+}
+
+function finish() {
+  if (!solver) solver = buildSolver(G.counts);
+  const S = solver;
+  const digits = G.digits;
+
+  // the solver plays the same start and the same digits
+  let c = G.counts.slice(), x = G.x0;
+  const solSeq = [];
+  for (const d of digits) {
+    const o = argmax(S.q(c, x, d));
+    solSeq.push({ o, d });
+    x = OPS[o](x, d); c[o]--;
+  }
+  const xs = x, xp = G.x;
+  const H = hindsight(G.counts, G.x0, digits);
+  const span = H.best - H.worst;
+  const score = v => span > EPS ? 100 * (v - H.worst) / span : 100;
+  const sp = score(xp), ss = score(xs);
+  const expected = S.value(G.counts, G.x0);
+
+  // the player's rounds, judged from the player's own position
+  const judged = G.moves.map(m => {
+    const q = S.q(m.c, m.x, m.d);
+    const b = argmax(q);
+    const same = q[m.o] >= q[b] - 1e-9 * Math.max(1, Math.abs(q[b]));
+    return { ...m, q, b, same };
+  });
+  const matches = judged.filter(j => j.same).length;
+
+  // headline
+  const tol = 1e-9 * Math.max(1, Math.abs(xs));
+  let head, verdict;
+  if (xp > xs + tol) {
+    head = 'You beat the solver.';
+    verdict = 'The solver plays the odds perfectly, so beating it means that some of your choices were riskier or different, and the digits happened to reward them this time.';
+  } else if (xp >= xs - tol) {
+    head = 'Level with the solver.';
+    verdict = 'You finished on exactly the same number as the solver.';
+  } else {
+    head = 'The solver finished ahead.';
+    verdict = 'The solver ended on a larger number than you did with the same digits.';
+  }
+  verdict += ' In ' + matches + ' of the 9 rounds you chose a sign that the solver would also have chosen from your position.';
+  $('headline').textContent = head;
+  $('verdict').textContent = verdict;
+  $('youS').textContent = Math.round(sp);
+  $('solS').textContent = Math.round(ss);
+  $('facts').innerHTML =
+    '<tr><td>Your final number</td><td>' + fmt(xp) + '</td></tr>' +
+    '<tr><td>The solver’s final number</td><td>' + fmt(xs) + '</td></tr>' +
+    '<tr><td>Best possible, with hindsight</td><td>' + fmt(H.best) + '</td></tr>' +
+    '<tr><td>Worst possible, with hindsight</td><td>' + fmt(H.worst) + '</td></tr>';
+  $('explain').textContent =
+    'Your score says how far your final number lies between the worst and the best possible final number for these nine digits, from 0 to 100. ' +
+    'Before the first digit was drawn, the solver expected to finish at about ' + fmt(expected) + ' on average with this grid and this starting number.';
+
+  // review: three grids and every round
+  const youCells = G.used.map((u, i) => ({ o: G.grid[i], d: u.d, round: u.round }));
+  const minis = [
+    ['your grid', youCells, xp],
+    ['the solver’s grid', placeOnGrid(G.grid, solSeq), xs],
+    ['best with hindsight', placeOnGrid(G.grid, H.bestPath.map((o, k) => ({ o, d: digits[k] }))), H.best],
+  ];
+  $('minis').innerHTML = minis.map(([lab, cells, fin]) =>
+    '<div class="mini"><div class="mg">' +
+    cells.map(cl => '<div class="mc o' + cl.o + ' num">' + SIGN[cl.o] + ' ' + cl.d + '<small>' + cl.round + '</small></div>').join('') +
+    '</div><span class="lab">' + lab + '</span><div class="fin num">' + fmt(fin) + '</div></div>'
+  ).join('');
+
+  $('rounds').innerHTML = judged.map((j, k) => {
+    const after = OPS[j.o](j.x, j.d);
+    let s = '<b>Round ' + (k + 1) + '.</b> Your number was ' + fmt(j.x) + ' and the digit was ' + j.d + '. ' +
+      'You chose <span class="c' + j.o + '">' + WORD[j.o] + '</span>, so your number became ' + fmt(after) + '. ';
+    if (j.same) {
+      s += '<span class="ok">The solver would have chosen the same.</span>';
+    } else {
+      s += '<span class="miss">From your position, the solver would have chosen <span class="c' + j.b + '">' + WORD[j.b] + '</span>.</span> ' +
+        'The final number to expect on average from that position was ' + fmt(j.q[j.o]) + ' with your choice and ' + fmt(j.q[j.b]) + ' with the solver’s choice.';
+    }
+    return '<li class="num">' + s + '</li>';
+  }).join('');
+  $('review').classList.remove('open');
+  $('reviewBtn').style.display = '';
+
+  tally.n++; tally.you += sp; tally.sol += ss;
+  $('tally').textContent = 'Games this visit: ' + tally.n + '. Your average score: ' + Math.round(tally.you / tally.n) +
+    '. The solver’s average score: ' + Math.round(tally.sol / tally.n) + '.';
+  openModal();
+}
+
+function openModal() {
+  const m = $('modal');
+  m.classList.add('show'); m.scrollTop = 0;
+  requestAnimationFrame(() => requestAnimationFrame(() => m.classList.add('in')));
+}
+function closeModal() {
+  const m = $('modal');
+  m.classList.remove('in'); m.classList.remove('show');
+}
+
+$('newBtn').addEventListener('click', newGame);
+$('againBtn').addEventListener('click', newGame);
+$('againBtn2').addEventListener('click', newGame);
+$('reviewBtn').addEventListener('click', () => {
+  $('review').classList.add('open');
+  $('reviewBtn').style.display = 'none';
+});
+document.addEventListener('keydown', e => {
+  if ($('modal').classList.contains('show')) return;
+  if (e.key >= '1' && e.key <= '9') choose(+e.key - 1);
+});
+
+newGame();
+</script>
+<script data-goatcounter="https://steffenhuck.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+</body>
+</html>
