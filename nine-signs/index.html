@@ -186,8 +186,9 @@
   .sq.locked{opacity:.38;cursor:default}
   .sq.locked:hover{transform:none;box-shadow:0 2px 0 rgba(29,35,64,.06)}
   .sq.active{border-color:var(--soft);box-shadow:0 0 0 3px rgba(29,35,64,.08)}
-  .only-diag{display:none}
-  body.mode-diag .only-diag{display:block}
+  .only-diag, .only-chain{display:none}
+  body.mode-diag .only-diag, body.mode-chain .only-chain{display:block}
+  body.mode-chain .only-classic, body.mode-chain .not-chain{display:none}
   .sq.dg:not(.used){border-style:dashed;border-color:var(--soft)}
   .sq.dg.used{outline:1.5px dashed var(--faint);outline-offset:3px}
   body.mode-macartan .only-classic, body.mode-nerd .only-classic{display:none}
@@ -243,6 +244,9 @@
     <h3>How to play</h3>
     <p>The grid has nine squares, and each square carries a sign: <span class="s0">plus</span>, <span class="s1">minus</span>, <span class="s2">times</span> or <span class="s3">divided by</span>. The signs are drawn at random, but every grid has at least one of each.</p>
     <p class="only-classic">You start with a number from 1 to 9. In each round a new digit from 1 to 9 is drawn, and you choose a free square for it. Your number is then combined with the new digit, using the sign of the square you chose. So if your number is 12, the new digit is 3 and you choose a times square, your number becomes 12 × 3 = 36. If you choose a minus square instead, it becomes 12 − 3 = 9.</p>
+    <p class="only-chain">You start with a number from 1 to 9. In each round you get a digit and choose a free square for it. Your number is then combined with the digit, using the sign of the square you chose. So if your number is 12, the digit is 3 and you choose a times square, your number becomes 12 × 3 = 36. If you choose a minus square instead, it becomes 12 − 3 = 9.</p>
+    <p class="only-chain">In this variant, the chain, only the first digit is drawn at random. After that, each new digit is the last digit before the decimal point of your current number that is not a 0. So if your number is 47.5, the next digit is 7. If your number is −23, the next digit is 3, because the minus sign is ignored. If your number is 30, the next digit is 3, and if it is 1,200, the next digit is 2, because zeros are skipped. If your number is below 1, as with 0.4, the next digit is 1.</p>
+    <p class="only-chain">So after the first digit nothing is left to chance: your choices decide which digits come, and you can work out the whole game in advance. Under each free square you see what your number would become, and which digit would come next.</p>
     <p class="only-macartan">You start with a number from 1 to 9. In this variant, Macartan&rsquo;s variant, you also see all nine digits of the game before it begins. They are shown in a row above the grid, sorted from small to large. So you know which digits will come, but you do not know in which order they will come. In each round, one of the digits that have not yet been played is picked at random, every one of them equally likely, and highlighted. You must play that digit: you choose a free square for it. Digits that have already been played are faded out.</p>
     <p class="only-rows">In this variant, row by row, you fill the grid one row at a time. The first three digits must go into the top row, the next three digits into the middle row, and the last three digits into the bottom row. Within a row, you choose which square each digit goes to. The row you are filling is marked, and the squares of the other rows are greyed out until it is their turn.</p>
     <p class="only-rows">In this variant, no row has the same sign three times. In such a row it would not matter which square you choose, so these grids are left out.</p>
@@ -258,8 +262,9 @@
     <p class="only-macartan">You play against a solver. The solver knows the grid, and, like you, it sees the nine digits of the game but does not know in which order they will come. It always makes the choice that gives the highest final number on average. The solver gets the same starting number and the same digits, in the same order, as you do.</p>
     <p class="only-diag">The solver follows the same rule as you: once it starts the diagonal, it must finish it. When we look back with hindsight, the best and the worst way to use the squares also follow this rule.</p>
     <p class="only-rows">The solver follows the same rule as you: it fills the grid row by row. When we look back with hindsight, the best and the worst way to use the squares are also found row by row.</p>
+    <p class="only-chain">You play against a solver. The solver knows the rule of the chain and works out the whole game in advance, so it always finds the best possible final number. Its score is always 100. Your score places your final number on a scale from 0 to 100, where 0 is the worst final number that could be reached from the start and 100 is the best.</p>
     <p class="only-nerd">You play against a solver. In this variant the solver knows the whole sequence, just like you, so it always finds the best possible way to fill the grid. Its final number is always the best possible final number, and its score is always 100. Your score shows how close you came to it.</p>
-    <p>At the end we also look back with hindsight. Knowing all nine digits and their order, what would have been the best way to use the squares, and what would have been the worst? Your score places your final number on a scale from 0 to 100, where 0 is the worst possible final number and 100 is the best possible final number. The solver gets a score on the same scale, so you can see how close you came to it, and how close it came to perfect hindsight.</p>
+    <p class="not-chain">At the end we also look back with hindsight. Knowing all nine digits and their order, what would have been the best way to use the squares, and what would have been the worst? Your score places your final number on a scale from 0 to 100, where 0 is the worst possible final number and 100 is the best possible final number. The solver gets a score on the same scale, so you can see how close you came to it, and how close it came to perfect hindsight.</p>
     <p>There are other variants of the game. The button &ldquo;Other variants&rdquo; below the grid shows them all.</p>
     <p>On the keyboard, the keys 1 to 9 choose the squares, counted row by row from the top left.</p>
   </div>
@@ -663,6 +668,35 @@ function hindsightDiag(off0, dg0, x0, digits) {
   return { best, worst, bestPath, worstPath };
 }
 
+// The chain: only the first digit is random; each later digit is the last non-zero digit before the
+// decimal point of the current number (as displayed, two decimals, sign ignored); 1 if the number is below 1.
+function chainDigit(x) {
+  let n = Math.floor(Math.round(Math.abs(x) * 100) / 100);
+  while (n > 0 && n % 10 === 0) n = Math.floor(n / 10);
+  return n % 10 || 1;
+}
+// best and worst final numbers from signs c, number x, digit d to be placed now
+function chainSearch(c0, x0, d0) {
+  let best = -Infinity, worst = Infinity, bestPath = null, worstPath = null, bestDigits = null;
+  const path = [], ds = [], c = c0.slice();
+  function rec(x, d) {
+    if (c[0] + c[1] + c[2] + c[3] === 0) {
+      if (x > best) { best = x; bestPath = path.slice(); bestDigits = ds.slice(); }
+      if (x < worst) { worst = x; worstPath = path.slice(); }
+      return;
+    }
+    for (let o = 0; o < 4; o++) {
+      if (!c[o]) continue;
+      const y = OPS[o](x, d);
+      c[o]--; path.push(o); ds.push(d);
+      rec(y, chainDigit(y));
+      c[o]++; path.pop(); ds.pop();
+    }
+  }
+  rec(x0, d0);
+  return { best, worst, bestPath, worstPath, bestDigits };
+}
+
 
 // ---------- the solver for each variant, and the analysis of a finished game ----------
 // spec: { mode, counts, rows (row by row), sorted (Macartan's variant) }
@@ -671,6 +705,7 @@ function stagesOf(spec) { return spec.mode === 'rows' ? spec.rows : [spec.counts
 // the state the solver works with: sign counts, or for the diagonal 8 numbers (off the diagonal, then on it)
 function startState(spec) { return spec.mode === 'diag' ? spec.off.concat(spec.diag) : spec.counts.slice(); }
 function hindsightFor(spec, x0, digits) {
+  if (spec.mode === 'chain') return chainSearch(spec.counts, x0, digits[0]);
   return spec.mode === 'diag' ? hindsightDiag(spec.off, spec.diag, x0, digits) : hindsightStaged(stagesOf(spec), x0, digits);
 }
 function makeSolverFor(spec) {
@@ -684,6 +719,21 @@ function makeSolverFor(spec) {
           if (!c[o]) continue;
           const c2 = c.slice(); c2[o]--;
           out[o] = hindsight(c2, OPS[o](x, d), rest).best;
+        }
+        return out;
+      },
+    };
+  }
+  if (spec.mode === 'chain') {
+    return {
+      value(c, d0, x) { return chainSearch(c, x, d0).best; },
+      q(c, _, x, d) {
+        const out = [null, null, null, null];
+        for (let o = 0; o < 4; o++) {
+          if (!c[o]) continue;
+          const c2 = c.slice(); c2[o]--;
+          const y = OPS[o](x, d);
+          out[o] = chainSearch(c2, y, chainDigit(y)).best;
         }
         return out;
       },
@@ -721,6 +771,7 @@ function knownAtStart(spec, digits) {
   if (spec.mode === 'macartan') return digitCountsOf(spec.sorted);
   if (spec.mode === 'nerd') return digits.slice();
   if (spec.mode === 'rows') return 0;
+  if (spec.mode === 'chain') return digits[0];
   return null;
 }
 function argmaxQ(q) {
@@ -732,15 +783,18 @@ function argmaxQ(q) {
 // a choice is a sign 0..3, or for the diagonal 0..7 (sign + 4 if on the diagonal)
 function analyse(S, spec, x0, digits, moves) {
   let c = startState(spec), x = x0;
-  const solOps = [];
-  digits.forEach((d, k) => {
+  const solOps = [], solDigits = [];
+  let d = digits[0];
+  for (let k = 0; k < digits.length; k++) {
+    if (spec.mode !== 'chain') d = digits[k];       // in the chain the solver makes its own digits
     const ch = argmaxQ(S.q(c, knownAt(spec, digits, k), x, d));
-    solOps.push(ch);
+    solOps.push(ch); solDigits.push(d);
     x = OPS[ch % 4](x, d); c[ch]--;
-  });
+    if (spec.mode === 'chain') d = chainDigit(x);
+  }
   const qs = moves.map((m, k) => S.q(m.c, knownAt(spec, digits, k), m.x, m.d));
   const expected = S.value(startState(spec), knownAtStart(spec, digits), x0);
-  return { solOps, qs, expected };
+  return { solOps, solDigits, qs, expected };
 }
 
 </script>
@@ -779,6 +833,8 @@ const VARIANTS = [
     desc: 'The digits come as in the classic game, but you fill the grid one row at a time: the first three digits go into the top row, the next three into the middle row, the last three into the bottom row. Within a row, you choose the square.' },
   { id: 'diag', name: 'The diagonal', label: 'The diagonal',
     desc: 'The digits come as in the classic game. But once you put a digit on the diagonal from the top left to the bottom right, the next two digits must also go on the diagonal. You decide when to start it.' },
+  { id: 'chain', name: 'The chain', label: 'The chain',
+    desc: 'Only the first digit is drawn at random. After that, each digit is the last non-zero digit before the decimal point of your current number, so your own choices decide which digits come. Nothing is left to chance.' },
 ];
 
 function rnd19() { return 1 + Math.floor(Math.random() * 9); }
@@ -811,7 +867,7 @@ const ON_DIAG = ', on the diagonal', OFF_DIAG = ', off the diagonal';
 let mode = 'classic';
 let G = null;          // current game
 let busy = false;
-const tallies = { classic: { n: 0, you: 0, sol: 0 }, macartan: { n: 0, you: 0, sol: 0 }, nerd: { n: 0, you: 0, sol: 0 }, rows: { n: 0, you: 0, sol: 0 }, diag: { n: 0, you: 0, sol: 0 } };
+const tallies = { classic: { n: 0, you: 0, sol: 0 }, macartan: { n: 0, you: 0, sol: 0 }, nerd: { n: 0, you: 0, sol: 0 }, rows: { n: 0, you: 0, sol: 0 }, diag: { n: 0, you: 0, sol: 0 }, chain: { n: 0, you: 0, sol: 0 } };
 
 function modeFromHash() {
   const h = (location.hash || '').replace('#', '');
@@ -823,6 +879,7 @@ function setMode(m) {
   document.body.classList.toggle('mode-nerd', m === 'nerd');
   document.body.classList.toggle('mode-rows', m === 'rows');
   document.body.classList.toggle('mode-diag', m === 'diag');
+  document.body.classList.toggle('mode-chain', m === 'chain');
   const v = VARIANTS.find(x => x.id === m);
   $('variantName').textContent = v.label;
   try {
@@ -968,8 +1025,10 @@ function render(fresh) {
       b.innerHTML = '<span class="sg num">' + SIGN[o] + ' ' + u.d + '</span><span class="pv">round ' + u.round + '</span>';
       b.setAttribute('aria-label', WORD[o] + ' ' + u.d + ', used in round ' + u.round);
     } else {
-      const res = G.round < 9 && !locked ? '= ' + fmt(OPS[o](G.x, G.next)) : '';
-      b.innerHTML = '<span class="key num">' + (i + 1) + '</span><span class="sg">' + SIGN[o] + '</span><span class="pv num">' + res + '</span>';
+      const y = OPS[o](G.x, G.next);
+      const res = G.round < 9 && !locked ? '= ' + fmt(y) : '';
+      const nxt = G.mode === 'chain' && res && G.round < 8 ? ' \u00b7 next ' + chainDigit(y) : '';
+      b.innerHTML = '<span class="key num">' + (i + 1) + '</span><span class="sg">' + SIGN[o] + '</span><span class="pv num">' + res + nxt + '</span>';
       b.setAttribute('aria-label', WORD[o] + (res ? ', your number would become ' + res.slice(2) : ''));
     }
   }
@@ -1024,7 +1083,8 @@ function choose(i) {
   setTimeout(() => {
     fly.remove();
     G.round++;
-    if (G.round < 9) G.next = (G.mode === 'macartan' || G.mode === 'nerd') ? G.order[G.round] : rnd19();
+    if (G.round < 9) G.next = (G.mode === 'macartan' || G.mode === 'nerd') ? G.order[G.round]
+      : G.mode === 'chain' ? chainDigit(G.x) : rnd19();
     render(false);
     sq.classList.add('flash');
     setTimeout(() => sq.classList.remove('flash'), 650);
@@ -1061,15 +1121,17 @@ function finish() {
 
 function showResult(res) {
   const digits = G.digits;
-  const nerd = G.mode === 'nerd';
+  const chain = G.mode === 'chain';
+  const nerd = G.mode === 'nerd' || chain;     // both are fully determined from the start
   const byRow = G.mode === 'rows';
   $('status').textContent = 'all nine squares used';
 
   // the solver played the same start and the same digits
   let x = G.x0;
   const isDiag = G.mode === 'diag';
-  const toSeq = (ch, k) => isDiag ? { o: ch % 4, d: digits[k], onDiag: ch >= 4 } : { o: ch, d: digits[k] };
-  const solSeq = res.solOps.map((ch, k) => { x = OPS[ch % 4](x, digits[k]); return toSeq(ch, k); });
+  const seqWith = ds => (ch, k) => isDiag ? { o: ch % 4, d: ds[k], onDiag: ch >= 4 } : { o: ch, d: ds[k] };
+  const solDs = res.solDigits || digits;
+  const solSeq = res.solOps.map((ch, k) => { x = OPS[ch % 4](x, solDs[k]); return seqWith(solDs)(ch, k); });
   const xs = x, xp = G.x;
   const H = hindsightFor(G.spec, G.x0, digits);
   const span = H.best - H.worst;
@@ -1097,7 +1159,7 @@ function showResult(res) {
     verdict = nerd ? 'You found the best possible way to fill the grid.' : 'You finished on exactly the same number as the solver.';
   } else {
     head = 'The solver finished ahead.';
-    verdict = 'The solver ended on a larger number than you did with the same digits.';
+    verdict = chain ? 'The solver ended on a larger number than you did.' : 'The solver ended on a larger number than you did with the same digits.';
   }
   verdict += ' In ' + matches + ' of the 9 rounds you chose a sign that the solver would also have chosen from your position.';
   $('headline').textContent = head;
@@ -1110,9 +1172,13 @@ function showResult(res) {
     '<tr><td>Best possible, with hindsight</td><td>' + fmt(H.best) + '</td></tr>' +
     '<tr><td>Worst possible, with hindsight</td><td>' + fmt(H.worst) + '</td></tr>';
   $('explain').textContent =
-    'Your score says how far your final number lies between the worst and the best possible final number for these nine digits in this order, from 0 to 100. ' +
+    (chain
+      ? 'Your score says how far your final number lies between the worst and the best final number that could be reached from the start, from 0 to 100. '
+      : 'Your score says how far your final number lies between the worst and the best possible final number for these nine digits in this order, from 0 to 100. ') +
     (nerd
-      ? 'In this variant the solver knows the whole sequence, so it always reaches the best possible final number.'
+      ? (chain
+        ? 'In this variant everything is determined once the first digit is drawn, so the solver always reaches the best possible final number.'
+        : 'In this variant the solver knows the whole sequence, so it always reaches the best possible final number.')
       : 'Before the first round, the solver expected to finish at about ' + fmt(expected) + ' on average with this grid' +
         (G.mode === 'macartan' ? ', this starting number and these nine digits.' : ' and this starting number.'));
 
@@ -1120,7 +1186,7 @@ function showResult(res) {
   const minis = [
     ['your grid', youCells, xp],
     ['the solver’s grid', placeOnGrid(G.grid, solSeq, byRow), xs],
-    ['best with hindsight', placeOnGrid(G.grid, H.bestPath.map(toSeq), byRow), H.best],
+    ['best with hindsight', placeOnGrid(G.grid, H.bestPath.map(seqWith(H.bestDigits || digits)), byRow), H.best],
   ];
   $('minis').innerHTML = minis.map(([lab, cells, fin]) =>
     '<div class="mini"><div class="mg">' +
