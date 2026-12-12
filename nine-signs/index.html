@@ -240,6 +240,7 @@
     <p class="only-classic">You start with a number from 1 to 9. In each round a new digit from 1 to 9 is drawn, and you choose a free square for it. Your number is then combined with the new digit, using the sign of the square you chose. So if your number is 12, the new digit is 3 and you choose a times square, your number becomes 12 × 3 = 36. If you choose a minus square instead, it becomes 12 − 3 = 9.</p>
     <p class="only-macartan">You start with a number from 1 to 9. In this variant, Macartan&rsquo;s variant, you also see all nine digits of the game before it begins. They are shown in a row above the grid, sorted from small to large. So you know which digits will come, but you do not know in which order they will come. In each round, one of the digits that have not yet been played is picked at random, every one of them equally likely, and highlighted. You must play that digit: you choose a free square for it. Digits that have already been played are faded out.</p>
     <p class="only-rows">In this variant, row by row, you fill the grid one row at a time. The first three digits must go into the top row, the next three digits into the middle row, and the last three digits into the bottom row. Within a row, you choose which square each digit goes to. The row you are filling is marked, and the squares of the other rows are greyed out until it is their turn.</p>
+    <p class="only-rows">In this variant, no row has the same sign three times. In such a row it would not matter which square you choose, so these grids are left out.</p>
     <p class="only-nerd">You start with a number from 1 to 9. In this variant, the nerd&rsquo;s variant, you see all nine digits of the game before it begins, and you also see the order in which they will come. They are shown in a row above the grid, from the first round on the left to the last round on the right. In each round the next digit in the row is highlighted, and you choose a free square for it. Digits that have already been played are faded out.</p>
     <p class="only-macartan only-nerd">Your number is combined with the digit of the round, using the sign of the square you chose. So if your number is 12, the digit is 3 and you choose a times square, your number becomes 12 × 3 = 36. If you choose a minus square instead, it becomes 12 − 3 = 9.</p>
     <p>Each square can be used only once. After nine rounds every square has been used, and the game is over. Your goal is to finish with the largest number you can. Small numbers under each free square show what your number would become if you chose that square now.</p>
@@ -684,11 +685,14 @@ const VARIANTS = [
 function rnd19() { return 1 + Math.floor(Math.random() * 9); }
 function countsOf(grid) { const c = [0, 0, 0, 0]; for (const o of grid) c[o]++; return c; }
 function digitCounts(ds) { const dc = Array(10).fill(0); for (const d of ds) dc[d]++; return dc; }
-// iid uniform signs, redrawn until all four signs appear
-function drawGrid() {
+// iid uniform signs, redrawn until all four signs appear.
+// Row by row: also redrawn if a row has three identical signs (the choices in that row would not matter).
+function drawGrid(byRow) {
   for (;;) {
     const g = Array.from({ length: 9 }, () => Math.floor(Math.random() * 4));
-    if (countsOf(g).every(n => n > 0)) return g;
+    if (!countsOf(g).every(n => n > 0)) continue;
+    if (byRow && [0, 3, 6].some(i => g[i] === g[i + 1] && g[i] === g[i + 2])) continue;
+    return g;
   }
 }
 function shuffle(a) {
@@ -727,7 +731,7 @@ function setMode(m) {
 }
 
 function newGame() {
-  const grid = drawGrid();
+  const grid = drawGrid(mode === 'rows');
   G = {
     mode, grid, counts: countsOf(grid),
     used: Array(9).fill(null),
