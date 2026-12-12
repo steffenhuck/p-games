@@ -675,10 +675,10 @@ const VARIANTS = [
     desc: 'In each round a fresh digit from 1 to 9 is drawn, every digit equally likely. You never know what comes next.' },
   { id: 'macartan', name: 'Macartan’s variant', label: 'Macartan’s variant',
     desc: 'You see all nine digits before the game begins, but not the order in which they will come. In each round one of the remaining digits is picked at random and you must play it.' },
-  { id: 'rows', name: 'Row by row', label: 'Row by row',
-    desc: 'The digits come as in the classic game, but you fill the grid one row at a time: the first three digits go into the top row, the next three into the middle row, the last three into the bottom row. Within a row, you choose the square.' },
   { id: 'nerd', name: 'The nerd\u2019s variant', label: 'The nerd\u2019s variant',
     desc: 'You see all nine digits and the order in which they will come, right from the start. No luck is left, only thinking ahead. The solver plays with perfect hindsight, so its score is always 100.' },
+  { id: 'rows', name: 'Row by row', label: 'Row by row',
+    desc: 'The digits come as in the classic game, but you fill the grid one row at a time: the first three digits go into the top row, the next three into the middle row, the last three into the bottom row. Within a row, you choose the square.' },
 ];
 
 function rnd19() { return 1 + Math.floor(Math.random() * 9); }
