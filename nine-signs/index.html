@@ -181,8 +181,11 @@
   .chip.now{background:var(--ink);color:var(--paper);border-color:var(--ink);transform:translateY(-4px)}
   .chip.done{opacity:.25;text-decoration:line-through}
   .digits .lab{margin-top:8px}
-  .only-macartan, .only-nerd{display:none}
-  body.mode-macartan .only-macartan, body.mode-nerd .only-nerd{display:block}
+  .only-macartan, .only-nerd, .only-rows{display:none}
+  body.mode-macartan .only-macartan, body.mode-nerd .only-nerd, body.mode-rows .only-rows{display:block}
+  .sq.locked{opacity:.38;cursor:default}
+  .sq.locked:hover{transform:none;box-shadow:0 2px 0 rgba(29,35,64,.06)}
+  .sq.active{border-color:var(--soft);box-shadow:0 0 0 3px rgba(29,35,64,.08)}
   body.mode-macartan .only-classic, body.mode-nerd .only-classic{display:none}
   .vlist{margin:18px 0 0;text-align:left}
   .vitem{
@@ -236,6 +239,7 @@
     <p>The grid has nine squares, and each square carries a sign: <span class="s0">plus</span>, <span class="s1">minus</span>, <span class="s2">times</span> or <span class="s3">divided by</span>. The signs are drawn at random, but every grid has at least one of each.</p>
     <p class="only-classic">You start with a number from 1 to 9. In each round a new digit from 1 to 9 is drawn, and you choose a free square for it. Your number is then combined with the new digit, using the sign of the square you chose. So if your number is 12, the new digit is 3 and you choose a times square, your number becomes 12 × 3 = 36. If you choose a minus square instead, it becomes 12 − 3 = 9.</p>
     <p class="only-macartan">You start with a number from 1 to 9. In this variant, Macartan&rsquo;s variant, you also see all nine digits of the game before it begins. They are shown in a row above the grid, sorted from small to large. So you know which digits will come, but you do not know in which order they will come. In each round, one of the digits that have not yet been played is picked at random, every one of them equally likely, and highlighted. You must play that digit: you choose a free square for it. Digits that have already been played are faded out.</p>
+    <p class="only-rows">In this variant, row by row, you fill the grid one row at a time. The first three digits must go into the top row, the next three digits into the middle row, and the last three digits into the bottom row. Within a row, you choose which square each digit goes to. The row you are filling is marked, and the squares of the other rows are greyed out until it is their turn.</p>
     <p class="only-nerd">You start with a number from 1 to 9. In this variant, the nerd&rsquo;s variant, you see all nine digits of the game before it begins, and you also see the order in which they will come. They are shown in a row above the grid, from the first round on the left to the last round on the right. In each round the next digit in the row is highlighted, and you choose a free square for it. Digits that have already been played are faded out.</p>
     <p class="only-macartan only-nerd">Your number is combined with the digit of the round, using the sign of the square you chose. So if your number is 12, the digit is 3 and you choose a times square, your number becomes 12 × 3 = 36. If you choose a minus square instead, it becomes 12 − 3 = 9.</p>
     <p>Each square can be used only once. After nine rounds every square has been used, and the game is over. Your goal is to finish with the largest number you can. Small numbers under each free square show what your number would become if you chose that square now.</p>
@@ -245,6 +249,7 @@
     <h3>How you are scored</h3>
     <p class="only-classic">You play against a solver. The solver knows the grid and knows that every digit from 1 to 9 is equally likely, but, like you, it does not know which digits will come next. It always makes the choice that gives the highest final number on average. The solver gets the same starting number and the same digits, in the same order, as you do.</p>
     <p class="only-macartan">You play against a solver. The solver knows the grid, and, like you, it sees the nine digits of the game but does not know in which order they will come. It always makes the choice that gives the highest final number on average. The solver gets the same starting number and the same digits, in the same order, as you do.</p>
+    <p class="only-rows">The solver follows the same rule as you: it fills the grid row by row. When we look back with hindsight, the best and the worst way to use the squares are also found row by row.</p>
     <p class="only-nerd">You play against a solver. In this variant the solver knows the whole sequence, just like you, so it always finds the best possible way to fill the grid. Its final number is always the best possible final number, and its score is always 100. Your score shows how close you came to it.</p>
     <p>At the end we also look back with hindsight. Knowing all nine digits and their order, what would have been the best way to use the squares, and what would have been the worst? Your score places your final number on a scale from 0 to 100, where 0 is the worst possible final number and 100 is the best possible final number. The solver gets a score on the same scale, so you can see how close you came to it, and how close it came to perfect hindsight.</p>
     <p>There are other variants of the game. The button &ldquo;Other variants&rdquo; below the grid shows them all.</p>
@@ -290,7 +295,7 @@
   </div>
 </div>
 
-<script>
+<script id="solver-src">
 // Exact optimal solver for the sign-grid game.
 // V_c(x): expected final value under optimal play, with c = remaining counts of (+, −, ×, ÷)
 // and current value x. Every operation is increasing and affine in x, so V_c is convex,
@@ -488,27 +493,178 @@ function buildSolver(counts, digitCounts) {
 }
 
 // hindsight: best and worst final value over all orderings of signs, with known digits
-function hindsight(counts, x0, digits) {
+// hindsight: best and worst final value over all ways of using the signs, with known digits.
+// stages: list of sign counts that must be used up one after the other
+// (one stage for the free grid; three stages, one per row, for the row-by-row variant)
+function hindsightStaged(stages, x0, digits) {
   let best = -Infinity, worst = Infinity, bestPath = null, worstPath = null;
   const path = [];
-  function rec(c, x, k) {
+  const cs = stages.map(c => c.slice());
+  function rec(x, k) {
     if (k === digits.length) {
       if (x > best) { best = x; bestPath = path.slice(); }
       if (x < worst) { worst = x; worstPath = path.slice(); }
       return;
     }
+    let s = 0;
+    while (s < cs.length && cs[s][0] + cs[s][1] + cs[s][2] + cs[s][3] === 0) s++;
+    const c = cs[s];
     for (let o = 0; o < 4; o++) {
       if (!c[o]) continue;
       c[o]--; path.push(o);
-      rec(c, OPS[o](x, digits[k]), k + 1);
+      rec(OPS[o](x, digits[k]), k + 1);
       path.pop(); c[o]++;
     }
   }
-  rec(counts.slice(), x0, 0);
+  rec(x0, 0);
   return { best, worst, bestPath, worstPath };
+}
+function hindsight(counts, x0, digits) { return hindsightStaged([counts], x0, digits); }
+
+// Row-by-row variant: rows[r] = sign counts of row r; rounds 1-3 use row 0, 4-6 row 1, 7-9 row 2.
+// Digits as in the classic game. V(r, c): c = signs left in row r; later rows still complete.
+function buildRowSolver(rows) {
+  const memo = new Map();
+  const total = [0, 1, 2, 3].map(o => rows.reduce((t, row) => t + row[o], 0));
+  function V(r, c) {
+    const k = r * 10000 + key(c);
+    if (memo.has(k)) return memo.get(k);
+    let F;
+    const n = c[0] + c[1] + c[2] + c[3];
+    if (n === 0) {
+      F = r === rows.length - 1 ? { a: [1], b: [0], xs: [] } : V(r + 1, rows[r + 1]);
+      memo.set(k, F);
+      return F;
+    }
+    const hs = [];
+    for (let d = 1; d <= 9; d++) {
+      const lines = [];
+      for (let o = 0; o < 4; o++) {
+        if (!c[o]) continue;
+        const c2 = c.slice(); c2[o]--;
+        const [p, q] = affine(o, d);
+        for (const L of compose(V(r, c2), p, q)) lines.push(L);
+      }
+      hs.push(envFromLines(lines));
+    }
+    F = envSum(hs, 1 / 9);
+    const left = c.slice();
+    for (let r2 = r + 1; r2 < rows.length; r2++) for (let o = 0; o < 4; o++) left[o] += rows[r2][o];
+    const used = total.map((m, i) => m - left[i]);
+    const [lo, hi] = reachRange(used);
+    const pad = 1e-6 * Math.max(1, Math.abs(lo), Math.abs(hi));
+    F = clipSimplify(F, lo - pad, hi + pad);
+    memo.set(k, F);
+    return F;
+  }
+  V(0, rows[0]);
+  return {
+    value(r, c, x) { return envEval(V(r, c), x); },
+    // c: signs left in row r before this move
+    q(r, c, x, d) {
+      const out = [null, null, null, null];
+      for (let o = 0; o < 4; o++) {
+        if (!c[o]) continue;
+        const c2 = c.slice(); c2[o]--;
+        out[o] = envEval(V(r, c2), OPS[o](x, d));
+      }
+      return out;
+    },
+    memo,
+  };
 }
 
 
+
+// ---------- the solver for each variant, and the analysis of a finished game ----------
+// spec: { mode, counts, rows (row by row), sorted (Macartan's variant) }
+function digitCountsOf(ds) { const dc = Array(10).fill(0); for (const d of ds) dc[d]++; return dc; }
+function stagesOf(spec) { return spec.mode === 'rows' ? spec.rows : [spec.counts]; }
+function makeSolverFor(spec) {
+  if (spec.mode === 'nerd') {
+    // the whole sequence is known: the best choice is the one with the best final number still reachable
+    return {
+      value(c, rest, x) { return hindsight(c, x, rest).best; },
+      q(c, rest, x, d) {
+        const out = [null, null, null, null];
+        for (let o = 0; o < 4; o++) {
+          if (!c[o]) continue;
+          const c2 = c.slice(); c2[o]--;
+          out[o] = hindsight(c2, OPS[o](x, d), rest).best;
+        }
+        return out;
+      },
+    };
+  }
+  if (spec.mode === 'rows') {
+    const R = buildRowSolver(spec.rows);
+    // c: all signs still unused; k: the round (0-based) of the move. Signs left in the current row
+    // are c minus the rows below it (the rows above are used up).
+    const rowLeft = (c, k) => {
+      const r = Math.min(2, Math.floor(k / 3));
+      const rc = c.slice();
+      for (let r2 = r + 1; r2 < 3; r2++) for (let o = 0; o < 4; o++) rc[o] -= spec.rows[r2][o];
+      return [r, rc];
+    };
+    return {
+      value(c, k, x) { const [r, rc] = rowLeft(c, k); return R.value(r, rc, x); },
+      q(c, k, x, d) { const [r, rc] = rowLeft(c, k); return R.q(r, rc, x, d); },
+    };
+  }
+  return buildSolver(spec.counts, spec.mode === 'macartan' ? digitCountsOf(spec.sorted) : null);
+}
+// what the solver knows when it plays round k (0-based), beyond the digit of the round
+function knownAt(spec, digits, k) {
+  if (spec.mode === 'macartan') return digitCountsOf(digits.slice(k + 1));
+  if (spec.mode === 'nerd') return digits.slice(k + 1);
+  if (spec.mode === 'rows') return k;
+  return null;
+}
+function knownAtStart(spec, digits) {
+  if (spec.mode === 'macartan') return digitCountsOf(spec.sorted);
+  if (spec.mode === 'nerd') return digits.slice();
+  if (spec.mode === 'rows') return 0;
+  return null;
+}
+function argmaxQ(q) {
+  let b = -1;
+  for (let o = 0; o < 4; o++) if (q[o] !== null && (b < 0 || q[o] > q[b] + 1e-9 * Math.max(1, Math.abs(q[b])))) b = o;
+  return b;
+}
+// moves: [{ c (signs unused before the move), x (number before), d (digit) }]
+function analyse(S, spec, x0, digits, moves) {
+  let c = spec.counts.slice(), x = x0;
+  const solOps = [];
+  digits.forEach((d, k) => {
+    const o = argmaxQ(S.q(c, knownAt(spec, digits, k), x, d));
+    solOps.push(o);
+    x = OPS[o](x, d); c[o]--;
+  });
+  const qs = moves.map((m, k) => S.q(m.c, knownAt(spec, digits, k), m.x, m.d));
+  const expected = S.value(spec.counts, knownAtStart(spec, digits), x0);
+  return { solOps, qs, expected };
+}
+
+</script>
+<script type="text/plain" id="worker-tail">
+
+// ---------- worker ----------
+const store = {};
+onmessage = e => {
+  const m = e.data;
+  if (m.type === 'build') {
+    store[m.id] = { spec: m.spec, S: makeSolverFor(m.spec) };
+  } else if (m.type === 'drop') {
+    delete store[m.id];
+  } else if (m.type === 'analyse') {
+    const st = store[m.id] || { spec: m.spec, S: makeSolverFor(m.spec) };
+    postMessage({ id: m.id, res: analyse(st.S, st.spec, m.x0, m.digits, m.moves) });
+    delete store[m.id];
+  }
+};
+
+</script>
+<script>
 
 // ---------- game ----------
 const SIGN = ['+', '−', '×', '÷'];
@@ -519,6 +675,8 @@ const VARIANTS = [
     desc: 'In each round a fresh digit from 1 to 9 is drawn, every digit equally likely. You never know what comes next.' },
   { id: 'macartan', name: 'Macartan’s variant', label: 'Macartan’s variant',
     desc: 'You see all nine digits before the game begins, but not the order in which they will come. In each round one of the remaining digits is picked at random and you must play it.' },
+  { id: 'rows', name: 'Row by row', label: 'Row by row',
+    desc: 'The digits come as in the classic game, but you fill the grid one row at a time: the first three digits go into the top row, the next three into the middle row, the last three into the bottom row. Within a row, you choose the square.' },
   { id: 'nerd', name: 'The nerd\u2019s variant', label: 'The nerd\u2019s variant',
     desc: 'You see all nine digits and the order in which they will come, right from the start. No luck is left, only thinking ahead. The solver plays with perfect hindsight, so its score is always 100.' },
 ];
@@ -547,9 +705,8 @@ function fmt(x) {
 const $ = id => document.getElementById(id);
 let mode = 'classic';
 let G = null;          // current game
-let solver = null, solverFor = null;
 let busy = false;
-const tallies = { classic: { n: 0, you: 0, sol: 0 }, macartan: { n: 0, you: 0, sol: 0 }, nerd: { n: 0, you: 0, sol: 0 } };
+const tallies = { classic: { n: 0, you: 0, sol: 0 }, macartan: { n: 0, you: 0, sol: 0 }, nerd: { n: 0, you: 0, sol: 0 }, rows: { n: 0, you: 0, sol: 0 } };
 
 function modeFromHash() {
   const h = (location.hash || '').replace('#', '');
@@ -559,6 +716,7 @@ function setMode(m) {
   mode = m;
   document.body.classList.toggle('mode-macartan', m === 'macartan');
   document.body.classList.toggle('mode-nerd', m === 'nerd');
+  document.body.classList.toggle('mode-rows', m === 'rows');
   const v = VARIANTS.find(x => x.id === m);
   $('variantName').textContent = v.label;
   try {
@@ -588,44 +746,55 @@ function newGame() {
     G.next = rnd19();
   }
   G.x = G.x0;
-  solver = null; solverFor = G;
+  G.id = ++gameId;
+  G.spec = { mode, counts: G.counts.slice(), sorted: G.sorted ? G.sorted.slice() : null,
+    rows: [0, 1, 2].map(r => countsOf(G.grid.slice(3 * r, 3 * r + 3))) };
+  if (prevId) postToWorker({ type: 'drop', id: prevId });
+  prevId = G.id;
+  G.solver = null;
   busy = false;
   closeModal('modal'); closeModal('vmodal');
   render(true);
   $('cur').textContent = fmt(G.x);
-  const g = G;
-  setTimeout(() => { if (solverFor === g && !solver) solver = makeSolver(g); }, 60);
-}
-function makeSolver(g) {
-  if (g.mode === 'nerd') {
-    // the whole sequence is known: the best choice is the one with the best final number still reachable
-    return {
-      value(c, rest, x) { return hindsight(c, x, rest).best; },
-      q(c, rest, x, d) {
-        const out = [null, null, null, null];
-        for (let o = 0; o < 4; o++) {
-          if (!c[o]) continue;
-          const c2 = c.slice(); c2[o]--;
-          out[o] = hindsight(c2, OPS[o](x, d), rest).best;
-        }
-        return out;
-      },
-    };
+  // prepare the solver in the background (in a worker if the browser allows, otherwise here)
+  if (!postToWorker({ type: 'build', id: G.id, spec: G.spec })) {
+    const g = G;
+    setTimeout(() => { if (G === g && !g.solver) g.solver = makeSolverFor(g.spec); }, 60);
   }
-  return buildSolver(g.counts, g.mode === 'macartan' ? digitCounts(g.sorted) : null);
-}
-// what the solver knows about the digits after round k (0-based)
-function knownAfter(g, k) {
-  if (g.mode === 'macartan') return digitCounts(g.digits.slice(k + 1));
-  if (g.mode === 'nerd') return g.digits.slice(k + 1);
-  return null;
-}
-function knownAtStart(g) {
-  if (g.mode === 'macartan') return digitCounts(g.sorted);
-  if (g.mode === 'nerd') return g.order.slice();
-  return null;
 }
 
+// ---------- background worker for the solver ----------
+let worker = null, gameId = 0, prevId = 0;
+const waiting = {};
+try {
+  const src = $('solver-src').textContent + $('worker-tail').textContent;
+  worker = new Worker(URL.createObjectURL(new Blob([src], { type: 'text/javascript' })));
+  worker.onmessage = e => { const w = waiting[e.data.id]; if (w) { delete waiting[e.data.id]; w(e.data.res); } };
+  worker.onerror = () => { worker = null; for (const id in waiting) { const w = waiting[id]; delete waiting[id]; w(null); } };
+} catch (e) { worker = null; }
+function postToWorker(msg) {
+  if (!worker) return false;
+  try { worker.postMessage(msg); return true; } catch (e) { worker = null; return false; }
+}
+// analyse the finished game g, then call done(result)
+function analyseGame(g, done) {
+  const moves = g.moves.map(m => ({ c: m.c, x: m.x, d: m.d }));
+  const local = () => {
+    if (!g.solver) g.solver = makeSolverFor(g.spec);
+    done(analyse(g.solver, g.spec, g.x0, g.digits, moves));
+  };
+  if (!worker) return local();
+  let settled = false;
+  const timer = setTimeout(() => { if (!settled) { settled = true; delete waiting[g.id]; local(); } }, 20000);
+  waiting[g.id] = res => {
+    if (settled) return;
+    settled = true; clearTimeout(timer);
+    if (res) done(res); else local();
+  };
+  if (!postToWorker({ type: 'analyse', id: g.id, spec: g.spec, x0: g.x0, digits: g.digits, moves })) {
+    settled = true; clearTimeout(timer); delete waiting[g.id]; local();
+  }
+}
 function remaining() {
   const c = G.counts.slice();
   for (const m of G.moves) c[m.o]--;
@@ -638,8 +807,9 @@ function currentChip() {
 }
 
 function render(fresh) {
+  const ROWNAME = ['top row', 'middle row', 'bottom row'];
   $('status').innerHTML = G.round < 9
-    ? 'round <b class="num">' + (G.round + 1) + '</b> of 9'
+    ? 'round <b class="num">' + (G.round + 1) + '</b> of 9' + (G.mode === 'rows' ? ' \u00b7 ' + ROWNAME[Math.floor(G.round / 3)] : '')
     : 'all nine squares used';
   $('startedAt').textContent = 'started at ' + G.x0;
   const tile = $('tile');
@@ -672,12 +842,14 @@ function render(fresh) {
   for (let i = 0; i < 9; i++) {
     const b = gridEl.children[i];
     const o = G.grid[i], u = G.used[i];
-    b.className = 'sq o' + o + (u ? ' used' : '');
+    const locked = !u && !playable(i);
+    b.className = 'sq o' + o + (u ? ' used' : '') + (locked ? ' locked' : '') +
+      (G.mode === 'rows' && !u && !locked && G.round < 9 ? ' active' : '');
     if (u) {
       b.innerHTML = '<span class="sg num">' + SIGN[o] + ' ' + u.d + '</span><span class="pv">round ' + u.round + '</span>';
       b.setAttribute('aria-label', WORD[o] + ' ' + u.d + ', used in round ' + u.round);
     } else {
-      const res = G.round < 9 ? '= ' + fmt(OPS[o](G.x, G.next)) : '';
+      const res = G.round < 9 && !locked ? '= ' + fmt(OPS[o](G.x, G.next)) : '';
       b.innerHTML = '<span class="key num">' + (i + 1) + '</span><span class="sg">' + SIGN[o] + '</span><span class="pv num">' + res + '</span>';
       b.setAttribute('aria-label', WORD[o] + (res ? ', your number would become ' + res.slice(2) : ''));
     }
@@ -696,8 +868,13 @@ function tweenNumber(from, to, ms) {
   requestAnimationFrame(step);
 }
 
+// in the row-by-row variant only the squares of the current row can be chosen
+function playable(i) {
+  if (G.round >= 9 || G.used[i]) return false;
+  return G.mode !== 'rows' || Math.floor(i / 3) === Math.floor(G.round / 3);
+}
 function choose(i) {
-  if (busy || !G || G.round >= 9 || G.used[i]) return;
+  if (busy || !G || !playable(i)) return;
   busy = true;
   const o = G.grid[i], d = G.next;
   const before = G.x, after = OPS[o](before, d);
@@ -727,7 +904,7 @@ function choose(i) {
   setTimeout(() => {
     fly.remove();
     G.round++;
-    if (G.round < 9) G.next = G.mode === 'classic' ? rnd19() : G.order[G.round];
+    if (G.round < 9) G.next = (G.mode === 'classic' || G.mode === 'rows') ? rnd19() : G.order[G.round];
     render(false);
     sq.classList.add('flash');
     setTimeout(() => sq.classList.remove('flash'), 650);
@@ -744,38 +921,42 @@ function argmax(q) {
 }
 
 // place a sequence of signs (with digits) onto the grid: first free square with that sign
-function placeOnGrid(grid, seq) {
+function placeOnGrid(grid, seq, byRow) {
   const cells = Array(9).fill(null);
   seq.forEach((s, k) => {
-    for (let i = 0; i < 9; i++) if (!cells[i] && grid[i] === s.o) { cells[i] = { o: s.o, d: s.d, round: k + 1 }; break; }
+    for (let i = 0; i < 9; i++) {
+      if (byRow && Math.floor(i / 3) !== Math.floor(k / 3)) continue;
+      if (!cells[i] && grid[i] === s.o) { cells[i] = { o: s.o, d: s.d, round: k + 1 }; break; }
+    }
   });
   return cells;
 }
 
 function finish() {
-  if (!solver) solver = makeSolver(G);
-  const S = solver;
+  const g = G;
+  $('status').textContent = 'the solver is looking at your game\u2026';
+  analyseGame(g, res => { if (G === g) showResult(res); });
+}
+
+function showResult(res) {
   const digits = G.digits;
   const nerd = G.mode === 'nerd';
+  const byRow = G.mode === 'rows';
+  $('status').textContent = 'all nine squares used';
 
-  // the solver plays the same start and the same digits
-  let c = G.counts.slice(), x = G.x0;
-  const solSeq = [];
-  digits.forEach((d, k) => {
-    const o = argmax(S.q(c, knownAfter(G, k), x, d));
-    solSeq.push({ o, d });
-    x = OPS[o](x, d); c[o]--;
-  });
+  // the solver played the same start and the same digits
+  let x = G.x0;
+  const solSeq = res.solOps.map((o, k) => { x = OPS[o](x, digits[k]); return { o, d: digits[k] }; });
   const xs = x, xp = G.x;
-  const H = hindsight(G.counts, G.x0, digits);
+  const H = hindsightStaged(stagesOf(G.spec), G.x0, digits);
   const span = H.best - H.worst;
   const score = v => span > EPS ? 100 * (v - H.worst) / span : 100;
   const sp = score(xp), ss = score(xs);
-  const expected = S.value(G.counts, knownAtStart(G), G.x0);
+  const expected = res.expected;
 
   // the player's rounds, judged from the player's own position
   const judged = G.moves.map((m, k) => {
-    const q = S.q(m.c, knownAfter(G, k), m.x, m.d);
+    const q = res.qs[k];
     const b = argmax(q);
     const same = q[m.o] >= q[b] - 1e-9 * Math.max(1, Math.abs(q[b]));
     return { ...m, q, b, same };
@@ -814,8 +995,8 @@ function finish() {
   const youCells = G.used.map((u, i) => ({ o: G.grid[i], d: u.d, round: u.round }));
   const minis = [
     ['your grid', youCells, xp],
-    ['the solver’s grid', placeOnGrid(G.grid, solSeq), xs],
-    ['best with hindsight', placeOnGrid(G.grid, H.bestPath.map((o, k) => ({ o, d: digits[k] }))), H.best],
+    ['the solver’s grid', placeOnGrid(G.grid, solSeq, byRow), xs],
+    ['best with hindsight', placeOnGrid(G.grid, H.bestPath.map((o, k) => ({ o, d: digits[k] })), byRow), H.best],
   ];
   $('minis').innerHTML = minis.map(([lab, cells, fin]) =>
     '<div class="mini"><div class="mg">' +
