@@ -2,7 +2,7 @@
 
 ## The original score: hindsight scale (used until 13 Dec 2026)
 
-The last version with this score is tagged `nine-signs-hindsight-score` in this repo.
+The last version with this score is commit `e47dfd8` on main (12 Dec 2026): `nine-signs/index.html` at that commit.
 
 - After the game, the nine draws (digits, or signs in the inverse) are known in their actual order.
 - **Best (B)** and **worst (W)**: the highest and lowest final numbers that could have been reached with exactly these draws in this order, using the squares under the variant's rules (row by row, the diagonal rule, the chain's own digits).
