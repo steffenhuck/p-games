@@ -152,12 +152,14 @@
     background:hsl(var(--h),72%,89%);color:hsl(var(--h),65%,30%);transition:background .4s,color .4s}
   .rc b{display:block;font-size:2rem;line-height:1;font-weight:600}
   .rc span{display:block;margin-top:5px;font-size:.72rem;letter-spacing:.1em;text-transform:lowercase;opacity:.85}
-  .rc.big{min-width:96px;box-shadow:inset 0 0 0 2px hsl(var(--h),55%,45%)}
-  .rc.big b{font-size:2.5rem}
+  .rc{min-width:88px}
+  .rc b{font-size:2.2rem}
+  .rc.total{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--line)}
   .rc.t-good{background:var(--goodT);color:var(--good)}
   .rc.t-bad{background:var(--badT);color:var(--bad)}
   .rc.t-flat{background:var(--flatT);color:var(--flat)}
-  .scale{margin:22px 6px 0;position:relative}
+  .scalecap{margin:18px 0 0;font-size:.74rem;font-style:italic;color:var(--faint)}
+  .scale{margin:26px 6px 0;position:relative}
   .track{position:relative;height:10px;border-radius:999px;
     background:linear-gradient(90deg,#e8b4ad 0%,#e9c46a 45%,#9fd8b3 83%,#6cc497 100%)}
   .tick{position:absolute;top:-4px;width:2px;height:18px;background:rgba(29,35,64,.35);transform:translateX(-1px)}
@@ -318,7 +320,7 @@
     <p class="only-chain">You play against a solver. The solver knows the rule of the chain and works out the whole game in advance, so it always finds the best possible final number.</p>
     <p class="only-inverse">You play against a solver. The solver knows the digits on the grid and knows that every sign is equally likely, but, like you, it does not know which signs will come next. It always makes the choice that gives the highest final number on average. The solver gets the same starting number and the same signs, in the same order, as you do.</p>
     <p>Your score compares your game with two benchmarks for your grid and your starting number. A score of <b class="sc-good">100</b> is what perfect play gets on average: it is the final number the solver expects to reach before the game begins. A score of <b class="sc-bad">0</b> is what you would get on average by tapping free squares at random, without thinking. Your final number is placed on this scale. So a score of 50 means that you finished halfway between random tapping and perfect play. Scores can go above 100 or below 0, because of luck.</p>
-    <p>Your score is made of two parts, and they add up to it exactly: <b>score = skill + luck</b>. Skill is measured first, and luck is whatever is left.</p>
+    <p>Your score is made of two parts, and they add up to it exactly: <b>skill + luck = score</b>. Skill is measured first, and luck is whatever is left.</p>
     <p><b>Skill</b> looks only at your choices. In each round, once you know <span class="not-inverse">the digit</span><span class="only-inverse-inline">the sign</span>, we compare your choice with two others: the choice the solver would have made from your position, and a square tapped at random. If your choice was as good as the solver&rsquo;s, it gets full credit. If it was no better than a random tap, it gets no credit. If it was somewhere in between, it gets partial credit. Rounds where a lot was at stake count for more than rounds where little was at stake. Your skill is the result, from 0 to 100: 100 means every choice was as good as the solver&rsquo;s, 0 means your choices were no better than tapping at random. Skill is coloured from <b class="sc-bad">red</b> through <b class="sc-mid">amber</b> to <b class="sc-good">green</b>.</p>
     <p class="not-det"><b>Luck</b> is the rest: your score minus your skill. It shows how the <span class="not-inverse">digits</span><span class="only-inverse-inline">signs</span> and your choices worked out together, whether the draws rewarded your play or punished it. It can be positive or negative. Good luck is shown in <b class="sc-good">green</b>, bad luck in <b class="sc-bad">red</b>. In this game luck can be large: even perfect play often scores well below 100, and sometimes far above it.</p>
     <p class="only-det"><b>Luck</b> plays no part in this variant once the game has begun, because nothing is left to chance. So luck is always 0, and your score is your skill.</p>
@@ -335,12 +337,13 @@
     <h2 id="headline"></h2>
     <p class="verdict" id="verdict"></p>
     <div class="eq">
-      <div class="rc big" id="chipScore"><b class="num" id="eqScore">0</b><span>your score</span></div>
-      <i>=</i>
       <div class="rc" id="chipSkill"><b class="num" id="eqSkill">0</b><span>skill</span></div>
       <i>+</i>
       <div class="rc t-flat" id="chipLuck"><b class="num" id="eqLuck">0</b><span>luck</span></div>
+      <i>=</i>
+      <div class="rc total" id="chipScore"><b class="num" id="eqScore">0</b><span>score</span></div>
     </div>
+    <p class="scalecap">your score and the solver&rsquo;s, between random tapping and perfect play</p>
     <div class="scale">
       <div class="track">
         <div class="tick" style="left:16.67%"></div>
@@ -1530,12 +1533,11 @@ function showResult(res) {
   $('eqScore').textContent = num(scoreR);
   $('eqSkill').textContent = num(skillR);
   $('eqLuck').textContent = signed(luckR);
-  paintSkill($('chipScore'), scoreP);
   paintSkill($('chipSkill'), skillP);
   paintLuck($('chipLuck'), luckR, nerd);
   $('solverLine').innerHTML = 'The solver, with the same ' + (inv ? 'signs' : chain ? 'first digit' : 'digits') + ': ' +
-    '<b class="num">' + num(solScoreR) + '</b> = skill <b class="num">100</b> + luck ' +
-    '<b class="num ' + luckClass(solLuckR, nerd) + '">' + signed(solLuckR) + '</b>';
+    'skill <b class="num">100</b> + luck ' +
+    '<b class="num ' + luckClass(solLuckR, nerd) + '">' + signed(solLuckR) + '</b> = score <b class="num">' + num(solScoreR) + '</b>';
 
   // the scale from random tapping to perfect play
   const pos = v => Math.max(0, Math.min(100, (v + 25) / 150 * 100));
@@ -1641,9 +1643,8 @@ function showTally() {
   const v = VARIANTS.find(x => x.id === mode);
   if (!t.n) { $('tally').innerHTML = ''; return; }
   const a = k => Math.round(t[k] / t.n);
-  $('tally').innerHTML = v.name + ', games this visit: ' + t.n + '. Your averages: score <b class="num">' + num(a('score')) +
-    '</b>, skill <b class="num" style="color:hsl(' + skillHue(t.skill / t.n) + ',62%,36%)">' + num(a('skill')) +
-    '</b>, luck <b class="num">' + signed(a('luck')) + '</b>. The solver’s average score: <b class="num">' + num(a('sol')) + '</b>.';
+  $('tally').innerHTML = v.name + ', games this visit: ' + t.n + '. Your averages: skill <b class="num" style="color:hsl(' + skillHue(t.skill / t.n) + ',62%,36%)">' + num(a('skill')) +
+    '</b>, luck <b class="num">' + signed(a('luck')) + '</b>, score <b class="num">' + num(a('score')) + '</b>. The solver’s average score: <b class="num">' + num(a('sol')) + '</b>.';
 }
 
 function openModal(id) {
