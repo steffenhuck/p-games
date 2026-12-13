@@ -137,6 +137,52 @@
   .score b.solver{color:var(--o3)}
   .score span{display:block;margin-top:6px;font-size:.78rem;letter-spacing:.12em;text-transform:lowercase;color:var(--soft)}
   .outof{font-size:.82rem;color:var(--faint);font-style:italic;margin:4px 0 0}
+  .sc-good{color:var(--good)} .sc-bad{color:var(--bad)} .sc-mid{color:var(--mid)}
+  .only-inverse-inline{display:none}
+  body.mode-inverse .only-inverse-inline{display:inline}
+  body.mode-inverse span.not-inverse{display:none}
+  .only-det{display:none}
+  body.mode-nerd .only-det, body.mode-chain .only-det{display:block}
+  body.mode-nerd .not-det, body.mode-chain .not-det{display:none}
+  /* score = skill + luck */
+  :root{--good:#1f9a55;--goodT:#dcf2e5;--bad:#d1453b;--badT:#fbe2de;--mid:#c98a00;--midT:#fbefcc;--flat:#5d6a86;--flatT:#e8ebf2}
+  .eq{display:flex;align-items:stretch;justify-content:center;gap:6px;margin:18px 0 4px}
+  .eq i{align-self:center;font-style:normal;font-size:1.4rem;color:var(--faint)}
+  .rc{--h:60;min-width:78px;padding:10px 10px 8px;border-radius:14px;
+    background:hsl(var(--h),72%,89%);color:hsl(var(--h),65%,30%);transition:background .4s,color .4s}
+  .rc b{display:block;font-size:2rem;line-height:1;font-weight:600}
+  .rc span{display:block;margin-top:5px;font-size:.72rem;letter-spacing:.1em;text-transform:lowercase;opacity:.85}
+  .rc.big{min-width:96px;box-shadow:inset 0 0 0 2px hsl(var(--h),55%,45%)}
+  .rc.big b{font-size:2.5rem}
+  .rc.t-good{background:var(--goodT);color:var(--good)}
+  .rc.t-bad{background:var(--badT);color:var(--bad)}
+  .rc.t-flat{background:var(--flatT);color:var(--flat)}
+  .scale{margin:22px 6px 0;position:relative}
+  .track{position:relative;height:10px;border-radius:999px;
+    background:linear-gradient(90deg,#e8b4ad 0%,#e9c46a 45%,#9fd8b3 83%,#6cc497 100%)}
+  .tick{position:absolute;top:-4px;width:2px;height:18px;background:rgba(29,35,64,.35);transform:translateX(-1px)}
+  .tick em{position:absolute;top:20px;left:50%;transform:translateX(-50%);font-style:normal;font-size:.7rem;color:var(--soft)}
+  .mark{position:absolute;top:50%;width:18px;height:18px;border-radius:50%;transform:translate(-50%,-50%);
+    border:3px solid #fffdf8;box-shadow:0 2px 6px rgba(29,35,64,.3);transition:left .8s cubic-bezier(.3,.7,.3,1)}
+  .mark span{position:absolute;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:.72rem;font-weight:600}
+  .mark.you{background:var(--ink);z-index:2}
+  .mark.you span{bottom:20px;color:var(--ink)}
+  .mark.sol{background:var(--o3)}
+  .mark.sol span{top:20px;color:var(--o3)}
+  .ends{position:relative;height:22px;margin-top:34px;font-size:.72rem;color:var(--faint);font-style:italic}
+  .ends b{font-style:normal;font-weight:600;color:var(--soft);margin-right:3px}
+  .ends span{position:absolute;transform:translateX(-50%);white-space:nowrap}
+  .solverline{margin:4px 0 0;font-size:.9rem;color:var(--soft)}
+  .solverline b{color:var(--o3);font-weight:600}
+  .solverline b.t-good{color:var(--good)} .solverline b.t-bad{color:var(--bad)}
+  table.facts tr.info td{color:var(--faint);font-weight:400}
+  .tags{display:flex;flex-wrap:wrap;gap:5px;margin:0 0 4px}
+  .tag{display:inline-block;padding:2px 9px;border-radius:999px;font-size:.76rem;font-weight:600;font-style:normal}
+  .tag.t-good{background:var(--goodT);color:var(--good)}
+  .tag.t-bad{background:var(--badT);color:var(--bad)}
+  .tag.t-mid{background:var(--midT);color:var(--mid)}
+  .tag.t-flat{background:var(--flatT);color:var(--flat)}
+  .tally b{font-style:normal;font-weight:600;color:var(--ink)}
   table.facts{margin:16px auto 0;border-collapse:collapse;font-size:.95rem;text-align:left}
   table.facts td{padding:4px 8px;border-top:1px solid var(--line)}
   table.facts td:last-child{text-align:right;font-weight:600}
@@ -266,12 +312,17 @@
     <h3>How you are scored</h3>
     <p class="only-classic">You play against a solver. The solver knows the grid and knows that every digit from 1 to 9 is equally likely, but, like you, it does not know which digits will come next. It always makes the choice that gives the highest final number on average. The solver gets the same starting number and the same digits, in the same order, as you do.</p>
     <p class="only-macartan">You play against a solver. The solver knows the grid, and, like you, it sees the nine digits of the game but does not know in which order they will come. It always makes the choice that gives the highest final number on average. The solver gets the same starting number and the same digits, in the same order, as you do.</p>
-    <p class="only-diag">The solver follows the same rule as you: once it starts the diagonal, it must finish it. When we look back with hindsight, the best and the worst way to use the squares also follow this rule.</p>
-    <p class="only-rows">The solver follows the same rule as you: it fills the grid row by row. When we look back with hindsight, the best and the worst way to use the squares are also found row by row.</p>
-    <p class="only-chain">You play against a solver. The solver knows the rule of the chain and works out the whole game in advance, so it always finds the best possible final number. Its score is always 100. Your score places your final number on a scale from 0 to 100, where 0 is the worst final number that could be reached from the start and 100 is the best.</p>
-    <p class="only-nerd">You play against a solver. In this variant the solver knows the whole sequence, just like you, so it always finds the best possible way to fill the grid. Its final number is always the best possible final number, and its score is always 100. Your score shows how close you came to it.</p>
-    <p class="only-inverse">You play against a solver. The solver knows the digits on the grid and knows that every sign is equally likely, but, like you, it does not know which signs will come next. It always makes the choice that gives the highest final number on average. The solver gets the same starting number and the same signs, in the same order, as you do. At the end we look back with hindsight: knowing all nine signs and their order, what would have been the best way to use the digits, and what would have been the worst? Your score places your final number on a scale from 0 to 100, where 0 is the worst possible final number and 100 is the best. The solver gets a score on the same scale.</p>
-    <p class="not-chain not-inverse">At the end we also look back with hindsight. Knowing all nine digits and their order, what would have been the best way to use the squares, and what would have been the worst? Your score places your final number on a scale from 0 to 100, where 0 is the worst possible final number and 100 is the best possible final number. The solver gets a score on the same scale, so you can see how close you came to it, and how close it came to perfect hindsight.</p>
+    <p class="only-rows">You play against a solver. The solver knows the grid and knows that every digit from 1 to 9 is equally likely, but, like you, it does not know which digits will come next. It follows the same rule as you: it fills the grid row by row. It always makes the choice that gives the highest final number on average. The solver gets the same starting number and the same digits, in the same order, as you do.</p>
+    <p class="only-diag">You play against a solver. The solver knows the grid and knows that every digit from 1 to 9 is equally likely, but, like you, it does not know which digits will come next. It follows the same rule as you: once it starts the diagonal, it must finish it. It always makes the choice that gives the highest final number on average. The solver gets the same starting number and the same digits, in the same order, as you do.</p>
+    <p class="only-nerd">You play against a solver. In this variant the solver knows the whole sequence, just like you, so it always finds the best possible way to fill the grid.</p>
+    <p class="only-chain">You play against a solver. The solver knows the rule of the chain and works out the whole game in advance, so it always finds the best possible final number.</p>
+    <p class="only-inverse">You play against a solver. The solver knows the digits on the grid and knows that every sign is equally likely, but, like you, it does not know which signs will come next. It always makes the choice that gives the highest final number on average. The solver gets the same starting number and the same signs, in the same order, as you do.</p>
+    <p>Your score compares your game with two benchmarks for your grid and your starting number. A score of <b class="sc-good">100</b> is what perfect play gets on average: it is the final number the solver expects to reach before the game begins. A score of <b class="sc-bad">0</b> is what you would get on average by tapping free squares at random, without thinking. Your final number is placed on this scale. So a score of 50 means that you finished halfway between random tapping and perfect play. Scores can go above 100 or below 0, because of luck.</p>
+    <p>Your score is made of two parts, and they add up to it exactly: <b>score = skill + luck</b>.</p>
+    <p><b>Skill</b> measures only your choices. In each round, once you know <span class="not-inverse">the digit</span><span class="only-inverse-inline">the sign</span>, we compare your choice with the choice the solver would have made from your position, in terms of the final number you can expect from there. If you always make the solver&rsquo;s choice, your skill is 100. Every weaker choice costs points. A skill of 0 means that your choices were, on average, no better than tapping at random. Skill is coloured from <b class="sc-bad">red</b> through <b class="sc-mid">amber</b> to <b class="sc-good">green</b>.</p>
+    <p class="not-det"><b>Luck</b> measures only what you were dealt. Each new <span class="not-inverse">digit</span><span class="only-inverse-inline">sign</span> makes your prospects better or worse than they looked before it came. Luck adds these changes up. It can be positive or negative, and over many games it averages out to zero. Good luck is shown in <b class="sc-good">green</b>, bad luck in <b class="sc-bad">red</b>. In this game luck can be large: even perfect play often scores well below 100, and sometimes far above it.</p>
+    <p class="only-det"><b>Luck</b> plays no part in this variant once the game has begun, because nothing is left to chance. So luck is always 0, and your score equals your skill.</p>
+    <p>After each game you can look back at every round. For each round you see how much luck the draw brought, and how many points your choice cost, if any. The best and the worst final numbers that were possible with hindsight, knowing all the draws in advance, are also shown, but only for information: they are not part of the score.</p>
     <p>There are other variants of the game. The button &ldquo;Other variants&rdquo; below the grid shows them all.</p>
     <p>On the keyboard, the keys 1 to 9 choose the squares, counted row by row from the top left.</p>
   </div>
@@ -283,11 +334,23 @@
   <div class="card">
     <h2 id="headline"></h2>
     <p class="verdict" id="verdict"></p>
-    <div class="score">
-      <div><b class="num" id="youS">0</b><span>your score</span></div>
-      <div><b class="num solver" id="solS">0</b><span>the solver&rsquo;s score</span></div>
+    <div class="eq">
+      <div class="rc big" id="chipScore"><b class="num" id="eqScore">0</b><span>your score</span></div>
+      <i>=</i>
+      <div class="rc" id="chipSkill"><b class="num" id="eqSkill">0</b><span>skill</span></div>
+      <i>+</i>
+      <div class="rc t-flat" id="chipLuck"><b class="num" id="eqLuck">0</b><span>luck</span></div>
     </div>
-    <p class="outof">both out of 100</p>
+    <div class="scale">
+      <div class="track">
+        <div class="tick" style="left:16.67%"></div>
+        <div class="tick" style="left:83.33%"></div>
+        <div class="mark you" id="markYou"><span></span></div>
+        <div class="mark sol" id="markSol"><span></span></div>
+      </div>
+      <div class="ends"><span style="left:16.67%"><b>0</b> random tapping</span><span style="left:83.33%"><b>100</b> perfect play</span></div>
+    </div>
+    <p class="solverline" id="solverLine"></p>
     <table class="facts num" id="facts"></table>
     <p class="explain" id="explain"></p>
     <div class="ctrl">
@@ -890,7 +953,123 @@ function analyse(S, spec, x0, digits, moves) {
   // digits[k] is the round's draw (a digit, or in the inverse a sign)
   const qs = moves.map((m, k) => S.q(m.c, knownAt(spec, digits, k), m.x, digits[k]));
   const expected = S.value(startState(spec), knownAtStart(spec, digits), x0);
-  return { solOps, solDigits, qs, expected };
+  const randomExp = randomExpect(spec, x0, digits);
+  return { solOps, solDigits, qs, expected, randomExp };
+}
+
+// ---------- random tapping: the expected final number when a free square is chosen at random ----------
+// Each allowed square is equally likely. Apart from the chain, the expectation is affine in the
+// number x, so each state's value is a pair [a, b] meaning a*x + b.
+function randomExpect(spec, x0, digits) {
+  const memo = new Map();
+  const fold = terms => {      // terms: [weight, p, q, [a, b]]  ->  sum of weight * (a*(p*x+q) + b)
+    let a = 0, b = 0;
+    for (const [w, p, q, F] of terms) { a += w * F[0] * p; b += w * (F[0] * q + F[1]); }
+    return [a, b];
+  };
+  const sum4 = c => c[0] + c[1] + c[2] + c[3];
+  const less = (c, o) => { const c2 = c.slice(); c2[o]--; return c2; };
+  const m = spec.mode;
+  let F;
+  if (m === 'chain') {
+    const rec = (c, x, d) => {
+      const n = sum4(c);
+      if (!n) return x;
+      let s = 0;
+      for (let o = 0; o < 4; o++) if (c[o]) { const y = OPS[o](x, d); s += c[o] / n * rec(less(c, o), y, chainDigit(y)); }
+      return s;
+    };
+    return rec(spec.counts.slice(), x0, digits[0]);
+  }
+  if (m === 'classic' || m === 'macartan' || m === 'nerd') {
+    const R = (c, dc, k) => {
+      const key = c.join('') + '|' + (dc ? dc.join('') : '') + '|' + k;
+      if (memo.has(key)) return memo.get(key);
+      const n = sum4(c);
+      let v;
+      if (!n) v = [1, 0];
+      else {
+        const terms = [];
+        const draws = m === 'nerd' ? [[digits[k], 1]]
+          : m === 'macartan' ? [1, 2, 3, 4, 5, 6, 7, 8, 9].filter(d => dc[d]).map(d => [d, dc[d] / n])
+          : [1, 2, 3, 4, 5, 6, 7, 8, 9].map(d => [d, 1 / 9]);
+        for (const [d, pd] of draws) {
+          const dc2 = m === 'macartan' ? (() => { const t = dc.slice(); t[d]--; return t; })() : dc;
+          for (let o = 0; o < 4; o++) if (c[o]) {
+            const [p, q] = affine(o, d);
+            terms.push([pd * c[o] / n, p, q, R(less(c, o), dc2, k + 1)]);
+          }
+        }
+        v = fold(terms);
+      }
+      memo.set(key, v);
+      return v;
+    };
+    F = R(spec.counts.slice(), m === 'macartan' ? digitCountsOf(spec.sorted) : null, 0);
+  } else if (m === 'rows') {
+    const R = (r, c) => {
+      const key = r + '|' + c.join('');
+      if (memo.has(key)) return memo.get(key);
+      const n = sum4(c);
+      let v;
+      if (!n) v = r === 2 ? [1, 0] : R(r + 1, spec.rows[r + 1].slice());
+      else {
+        const terms = [];
+        for (let d = 1; d <= 9; d++) for (let o = 0; o < 4; o++) if (c[o]) {
+          const [p, q] = affine(o, d);
+          terms.push([c[o] / n / 9, p, q, R(r, less(c, o))]);
+        }
+        v = fold(terms);
+      }
+      memo.set(key, v);
+      return v;
+    };
+    F = R(0, spec.rows[0].slice());
+  } else if (m === 'diag') {
+    const R = (off, dg) => {
+      const key = off.join('') + '|' + dg.join('');
+      if (memo.has(key)) return memo.get(key);
+      const moves = diagMoves(off, dg);
+      let v;
+      if (!moves.length) v = [1, 0];
+      else {
+        const weight = ch => ch < 4 ? off[ch] : dg[ch - 4];        // number of squares behind this choice
+        const tot = moves.reduce((s, ch) => s + weight(ch), 0);
+        const terms = [];
+        for (let d = 1; d <= 9; d++) for (const ch of moves) {
+          const o = ch % 4, off2 = off.slice(), dg2 = dg.slice();
+          if (ch < 4) off2[o]--; else dg2[o]--;
+          const [p, q] = affine(o, d);
+          terms.push([weight(ch) / tot / 9, p, q, R(off2, dg2)]);
+        }
+        v = fold(terms);
+      }
+      memo.set(key, v);
+      return v;
+    };
+    F = R(spec.off.slice(), spec.diag.slice());
+  } else if (m === 'inverse') {
+    const R = dc => {
+      const key = dc.join('');
+      if (memo.has(key)) return memo.get(key);
+      const n = dc.reduce((a, b) => a + b, 0);
+      let v;
+      if (!n) v = [1, 0];
+      else {
+        const terms = [];
+        for (let o = 0; o < 4; o++) for (let d = 1; d <= 9; d++) if (dc[d]) {
+          const dc2 = dc.slice(); dc2[d]--;
+          const [p, q] = affine(o, d);
+          terms.push([0.25 * dc[d] / n, p, q, R(dc2)]);
+        }
+        v = fold(terms);
+      }
+      memo.set(key, v);
+      return v;
+    };
+    F = R(spec.dc.slice());
+  }
+  return F[0] * x0 + F[1];
 }
 
 </script>
@@ -965,7 +1144,8 @@ const ON_DIAG = ', on the diagonal', OFF_DIAG = ', off the diagonal';
 let mode = 'classic';
 let G = null;          // current game
 let busy = false;
-const tallies = { classic: { n: 0, you: 0, sol: 0 }, macartan: { n: 0, you: 0, sol: 0 }, nerd: { n: 0, you: 0, sol: 0 }, rows: { n: 0, you: 0, sol: 0 }, diag: { n: 0, you: 0, sol: 0 }, chain: { n: 0, you: 0, sol: 0 }, inverse: { n: 0, you: 0, sol: 0 } };
+const tallies = {};
+for (const v of ['classic', 'macartan', 'nerd', 'rows', 'diag', 'chain', 'inverse']) tallies[v] = { n: 0, score: 0, skill: 0, luck: 0, sol: 0 };
 
 function modeFromHash() {
   const h = (location.hash || '').replace('#', '');
@@ -1254,67 +1434,89 @@ function showResult(res) {
   const chain = G.mode === 'chain';
   const nerd = G.mode === 'nerd' || chain;     // both are fully determined from the start
   const byRow = G.mode === 'rows';
+  const isDiag = G.mode === 'diag';
+  const inv = G.mode === 'inverse';            // digits holds the signs, and a choice is a digit
   $('status').textContent = 'all nine squares used';
 
-  // the solver played the same start and the same digits
+  // the solver played the same start and the same draws
   let x = G.x0;
-  const isDiag = G.mode === 'diag';
   const seqWith = ds => (ch, k) => isDiag ? { o: ch % 4, d: ds[k], onDiag: ch >= 4 } : { o: ch, d: ds[k] };
   const solDs = res.solDigits || digits;
-  const inv = G.mode === 'inverse';   // digits holds the signs, and a choice is a digit
   const solSeq = inv
     ? res.solOps.map((dg, k) => { x = OPS[digits[k]](x, dg); return { o: digits[k], d: dg }; })
     : res.solOps.map((ch, k) => { x = OPS[ch % 4](x, solDs[k]); return seqWith(solDs)(ch, k); });
   const xs = x, xp = G.x;
   const H = hindsightFor(G.spec, G.x0, digits);
-  const span = H.best - H.worst;
-  const score = v => span > EPS ? 100 * (v - H.worst) / span : 100;
-  const sp = score(xp), ss = score(xs);
-  const expected = res.expected;
 
-  // the player's rounds, judged from the player's own position
-  const where = ch => isDiag ? (ch >= 4 ? ON_DIAG : OFF_DIAG) : '';
+  // ---- score = skill + luck ----
+  // E0: perfect play, expected (= 100). Er: random tapping, expected (= 0).
+  const E0 = res.expected, Er = res.randomExp;
+  const U = E0 - Er;
+  const pts = v => U > 1e-9 * Math.max(1, Math.abs(E0)) ? 100 * v / U : 0;
+  // each round: the draw moves the best expected final number (luck), the choice gives some up (cost)
+  let V = E0;
   const judged = G.moves.map((m, k) => {
     const q = res.qs[k];
     const b = argmaxQ(q);
-    const same = q[m.ch] >= q[b] - 1e-9 * Math.max(1, Math.abs(q[b]));
-    return { ...m, q, b, same };
+    const best = q[b], mine = q[m.ch];
+    const same = mine >= best - 1e-9 * Math.max(1, Math.abs(best));
+    const luck = best - V, cost = same ? 0 : mine - best;
+    V = mine;
+    return { ...m, q, b, same, luck, cost };
   });
   const matches = judged.filter(j => j.same).length;
+  const scoreP = 100 + pts(xp - E0);
+  const skillP = 100 + pts(judged.reduce((s, j) => s + j.cost, 0));
+  const scoreR = Math.round(scoreP), skillR = Math.round(skillP);
+  const luckR = scoreR - skillR;                 // so that the shown numbers add up exactly
+  const solScoreR = Math.round(100 + pts(xs - E0)), solLuckR = solScoreR - 100;
 
-  const tol = 1e-9 * Math.max(1, Math.abs(xs));
-  let head, verdict;
-  if (xp > xs + tol) {
-    head = 'You beat the solver.';
-    verdict = 'The solver plays the odds perfectly, so beating it means that some of your choices were riskier or different, and the order of the digits happened to reward them this time.';
-  } else if (xp >= xs - tol) {
-    head = nerd ? 'Perfect.' : 'Level with the solver.';
-    verdict = nerd ? 'You found the best possible way to fill the grid.' : 'You finished on exactly the same number as the solver.';
-  } else {
-    head = 'The solver finished ahead.';
-    verdict = chain ? 'The solver ended on a larger number than you did.'
-      : 'The solver ended on a larger number than you did with the same ' + (inv ? 'signs.' : 'digits.');
-  }
-  verdict += ' In ' + matches + ' of the 9 rounds you chose ' + (inv ? 'a digit' : 'a sign') + ' that the solver would also have chosen from your position.';
-  $('headline').textContent = head;
+  // headline and verdict
+  const band = skillP >= 99.5 ? (nerd ? 'Perfect.' : 'Perfect play.')
+    : skillP >= 85 ? 'Excellent play.' : skillP >= 70 ? 'Strong play.' : skillP >= 50 ? 'Decent play.'
+    : skillP >= 25 ? 'Shaky play.' : skillP >= 0 ? 'Barely better than chance.' : 'Worse than tapping at random.';
+  let verdict = 'Your choices earned a skill of ' + num(skillR) + '. ';
+  if (nerd) verdict += 'Nothing was left to chance in this variant, so your score is your skill.';
+  else if (luckR >= 5) verdict += 'The draws were kind to you: luck added ' + luckR + ' points.';
+  else if (luckR <= -5) verdict += 'The draws were against you: luck cost you ' + (-luckR) + ' points.';
+  else verdict += 'Luck hardly mattered this time.';
+  verdict += ' In ' + matches + ' of the 9 rounds you made the same choice as the solver would have made from your position.';
+  $('headline').textContent = band;
   $('verdict').textContent = verdict;
-  $('youS').textContent = Math.round(sp);
-  $('solS').textContent = Math.round(ss);
+
+  // the equation, in colour
+  $('eqScore').textContent = num(scoreR);
+  $('eqSkill').textContent = num(skillR);
+  $('eqLuck').textContent = signed(luckR);
+  paintSkill($('chipScore'), scoreP);
+  paintSkill($('chipSkill'), skillP);
+  paintLuck($('chipLuck'), luckR, nerd);
+  $('solverLine').innerHTML = 'The solver, with the same ' + (inv ? 'signs' : chain ? 'first digit' : 'digits') + ': ' +
+    '<b class="num">' + num(solScoreR) + '</b> = skill <b class="num">100</b> + luck ' +
+    '<b class="num ' + luckClass(solLuckR, nerd) + '">' + signed(solLuckR) + '</b>';
+
+  // the scale from random tapping to perfect play
+  const pos = v => Math.max(0, Math.min(100, (v + 25) / 150 * 100));
+  $('markYou').style.left = pos(scoreP) + '%';
+  $('markSol').style.left = pos(100 + pts(xs - E0)) + '%';
+  $('markYou').querySelector('span').textContent = 'you ' + num(scoreR);
+  $('markSol').querySelector('span').textContent = 'solver ' + num(solScoreR);
+
   $('facts').innerHTML =
     '<tr><td>Your final number</td><td>' + fmt(xp) + '</td></tr>' +
     '<tr><td>The solver’s final number</td><td>' + fmt(xs) + '</td></tr>' +
-    '<tr><td>Best possible, with hindsight</td><td>' + fmt(H.best) + '</td></tr>' +
-    '<tr><td>Worst possible, with hindsight</td><td>' + fmt(H.worst) + '</td></tr>';
+    '<tr><td>' + (nerd ? 'Perfect play (the best possible), worth 100' : 'Perfect play, expected on average, worth 100') + '</td><td>' + fmt(E0) + '</td></tr>' +
+    '<tr><td>Random tapping, expected on average, worth 0</td><td>' + fmt(Er) + '</td></tr>' +
+    '<tr class="info"><td>Best possible with hindsight</td><td>' + fmt(H.best) + '</td></tr>' +
+    '<tr class="info"><td>Worst possible with hindsight</td><td>' + fmt(H.worst) + '</td></tr>';
   $('explain').textContent =
-    (chain
-      ? 'Your score says how far your final number lies between the worst and the best final number that could be reached from the start, from 0 to 100. '
-      : 'Your score says how far your final number lies between the worst and the best possible final number for these nine ' + (inv ? 'signs' : 'digits') + ' in this order, from 0 to 100. ') +
-    (nerd
-      ? (chain
-        ? 'In this variant everything is determined once the first digit is drawn, so the solver always reaches the best possible final number.'
-        : 'In this variant the solver knows the whole sequence, so it always reaches the best possible final number.')
-      : 'Before the first round, the solver expected to finish at about ' + fmt(expected) + ' on average with this grid' +
-        (G.mode === 'macartan' ? ', this starting number and these nine digits.' : ' and this starting number.'));
+    'A score of 100 is what perfect play gets on average with this grid and this starting number' +
+    (G.mode === 'macartan' ? ' and these nine digits' : G.mode === 'nerd' ? ' and this sequence of digits' : chain ? ' and this first digit' : '') +
+    '. A score of 0 is what tapping free squares at random gets on average. ' +
+    'Skill measures only your choices: 100 if every choice was the one the solver would have made from your position, 0 if your choices were on average no better than random tapping. ' +
+    (nerd ? 'In this variant nothing is left to chance, so luck is always 0 and your score equals your skill. '
+      : 'Luck measures only the ' + (inv ? 'signs' : 'digits') + ' you were dealt: how much better or worse they turned out than could be expected before each draw. ') +
+    'Your score is skill plus luck. The best and worst final numbers possible with hindsight are shown for information only.';
 
   const youCells = G.used.map((u, i) => ({ o: inv ? u.o : G.grid[i], d: u.d, round: u.round }));
   const minis = [
@@ -1329,44 +1531,64 @@ function showResult(res) {
     '</div><span class="lab">' + lab + '</span><div class="fin num">' + fmt(fin) + '</div></div>'
   ).join('');
 
+  // the rounds, each with its luck and the cost of the choice, in score points
+  const where = ch => isDiag ? (ch >= 4 ? ON_DIAG : OFF_DIAG) : '';
   $('rounds').innerHTML = judged.map((j, k) => {
     const after = OPS[j.o](j.x, j.d);
+    const lp = pts(j.luck), cp = pts(j.cost);
+    let tags = '';
+    if (!nerd && Math.abs(lp) >= 0.5) tags += '<span class="tag ' + luckClass(lp, false) + '">luck ' + signed(Math.round(lp)) + '</span>';
+    if (j.same) tags += '<span class="tag t-good">best choice</span>';
+    else tags += '<span class="tag ' + (cp > -5 ? 't-mid' : 't-bad') + '">choice ' + (cp > -0.5 ? '−<1' : signed(Math.round(cp))) + '</span>';
+    let s;
     if (inv) {
-      let s = '<b>Round ' + (k + 1) + '.</b> Your number was ' + fmt(j.x) + ' and the sign was <span class="c' + j.o + '">' + WORD[j.o] + '</span>. ' +
+      s = '<b>Round ' + (k + 1) + '.</b> Your number was ' + fmt(j.x) + ' and the sign was <span class="c' + j.o + '">' + WORD[j.o] + '</span>. ' +
         'You used the ' + j.d + ', so your number became ' + fmt(after) + '. ';
-      if (j.same) s += '<span class="ok">The solver would have used the same digit.</span>';
-      else s += '<span class="miss">From your position, the solver would have used the ' + j.b + '.</span> ' +
-        'The final number to expect on average from that position was ' + fmt(j.q[j.ch]) + ' with your choice and ' + fmt(j.q[j.b]) + ' with the solver\u2019s choice.';
-      return '<li class="num">' + s + '</li>';
-    }
-    let s = '<b>Round ' + (k + 1) + '.</b> Your number was ' + fmt(j.x) + ' and the digit was ' + j.d + '. ' +
-      'You chose <span class="c' + j.o + '">' + WORD[j.o] + '</span>' + where(j.ch) + ', so your number became ' + fmt(after) + '. ';
-    if (j.same) {
-      s += '<span class="ok">The solver would have chosen the same.</span>';
+      if (j.same) s += 'The solver would have used the same digit.';
+      else s += 'From your position, the solver would have used the ' + j.b + '. ' +
+        'The final number to expect on average from that position was ' + fmt(j.q[j.ch]) + ' with your choice and ' + fmt(j.q[j.b]) + ' with the solver’s choice.';
     } else {
-      s += '<span class="miss">From your position, the solver would have chosen <span class="c' + (j.b % 4) + '">' + WORD[j.b % 4] + '</span>' + where(j.b) + '.</span> ' +
+      s = '<b>Round ' + (k + 1) + '.</b> Your number was ' + fmt(j.x) + ' and the digit was ' + j.d + '. ' +
+        'You chose <span class="c' + j.o + '">' + WORD[j.o] + '</span>' + where(j.ch) + ', so your number became ' + fmt(after) + '. ';
+      if (j.same) s += 'The solver would have chosen the same.';
+      else s += 'From your position, the solver would have chosen <span class="c' + (j.b % 4) + '">' + WORD[j.b % 4] + '</span>' + where(j.b) + '. ' +
         (nerd
-          ? 'The best final number still reachable from that position was ' + fmt(j.q[j.ch]) + ' with your choice and ' + fmt(j.q[j.b]) + ' with the solver\u2019s choice.'
-          : 'The final number to expect on average from that position was ' + fmt(j.q[j.ch]) + ' with your choice and ' + fmt(j.q[j.b]) + ' with the solver\u2019s choice.');
+          ? 'The best final number still reachable from that position was ' + fmt(j.q[j.ch]) + ' with your choice and ' + fmt(j.q[j.b]) + ' with the solver’s choice.'
+          : 'The final number to expect on average from that position was ' + fmt(j.q[j.ch]) + ' with your choice and ' + fmt(j.q[j.b]) + ' with the solver’s choice.');
     }
-    return '<li class="num">' + s + '</li>';
+    return '<li class="num"><div class="tags">' + tags + '</div>' + s + '</li>';
   }).join('');
   $('review').classList.remove('open');
   $('reviewBtn').style.display = '';
 
   const t = tallies[G.mode];
-  t.n++; t.you += sp; t.sol += ss;
+  t.n++; t.score += scoreP; t.skill += skillP; t.luck += scoreP - skillP; t.sol += 100 + pts(xs - E0);
   showTally();
   openModal('modal');
+}
+
+function signed(v) { return v > 0 ? '+' + v : v < 0 ? '−' + (-v) : '0'; }
+function num(v) { return v < 0 ? '−' + (-v) : String(v); }
+// colour for skill and score: red at 0, amber at 50, green at 100
+function skillHue(v) { return Math.max(0, Math.min(135, v * 1.35)); }
+function paintSkill(el, v) {
+  const h = skillHue(v);
+  el.style.setProperty('--h', h);
+}
+function luckClass(v, none) { return none ? 't-flat' : v >= 5 ? 't-good' : v <= -5 ? 't-bad' : 't-flat'; }
+function paintLuck(el, v, none) {
+  el.classList.remove('t-good', 't-bad', 't-flat');
+  el.classList.add(luckClass(v, none));
 }
 
 function showTally() {
   const t = tallies[mode];
   const v = VARIANTS.find(x => x.id === mode);
-  $('tally').textContent = t.n
-    ? v.name + ', games this visit: ' + t.n + '. Your average score: ' + Math.round(t.you / t.n) +
-      '. The solver’s average score: ' + Math.round(t.sol / t.n) + '.'
-    : '';
+  if (!t.n) { $('tally').innerHTML = ''; return; }
+  const a = k => Math.round(t[k] / t.n);
+  $('tally').innerHTML = v.name + ', games this visit: ' + t.n + '. Your averages: score <b class="num">' + num(a('score')) +
+    '</b>, skill <b class="num" style="color:hsl(' + skillHue(t.skill / t.n) + ',62%,36%)">' + num(a('skill')) +
+    '</b>, luck <b class="num">' + signed(a('luck')) + '</b>. The solver’s average score: <b class="num">' + num(a('sol')) + '</b>.';
 }
 
 function openModal(id) {
