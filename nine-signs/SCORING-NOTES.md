@@ -16,9 +16,9 @@ Why we moved away from it: the 0 point is a line no real player would ever play,
 - **E₀**: the solver's expected final number at the start (perfect play, on average) = 100.
 - **Eᵣ**: the expected final number of random tapping (a free square chosen at random each round) = 0.
 - **Score = 100 + 100 × (X − E₀) / (E₀ − Eᵣ)**.
-- Each round: the draw moves the best expected final number (luck); the choice then gives up some of it relative to the solver's choice (cost ≤ 0). Exactly: X = E₀ + Σ luck + Σ cost.
-- **Skill = 100 + 100 × Σ cost / (E₀ − Eᵣ)**: 100 = always the solver's choice, 0 = no better than random on average.
-- **Luck = 100 × Σ luck / (E₀ − Eᵣ)**: positive or negative, zero on average; exactly 0 in the nerd's variant and the chain.
-- **Score = skill + luck** exactly. Hindsight best and worst are still shown, as information only.
+- A first try measured skill as 100 + Σ cost / (E₀ − Eᵣ) with unbiased luck; rejected because luck leaks into skill (a mistake after lucky draws costs far more points), making skill noisy and often negative.
+- **Skill**: in each round, credit 1 for the solver's choice, 0 for a choice no better than a random tap (a random tap now, perfect play after), partial in between; rounds weighted by what was at stake relative to the position (stake / (perfect − random from that position), capped at 5). Skill = 100 × weighted average credit. In the nerd's variant and the chain, skill = score.
+- **Luck = score − skill** (the remainder). Not unbiased: imperfect players tend to see negative luck. Steffen accepted this as playful (13 Dec 2026). Luck is 0 in the nerd's variant and the chain.
+- **Score = skill + luck** by construction. Hindsight best and worst are still shown, as information only.
 
-Ideas considered on the way: skill as "points lost" only (rejected: skill should live between 0 and 100); skill as a share of the stakes per round (rejected: unrelated to the score); anchoring 0 at worst possible play (rejected: artificial, compresses scores).
+Ideas considered on the way: skill as "points lost" only (rejected: skill should live between 0 and 100); anchoring 0 at worst possible play (rejected: artificial, compresses scores); counting the rounds where the player made the solver's choice (rejected as a dead end).

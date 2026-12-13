@@ -318,11 +318,11 @@
     <p class="only-chain">You play against a solver. The solver knows the rule of the chain and works out the whole game in advance, so it always finds the best possible final number.</p>
     <p class="only-inverse">You play against a solver. The solver knows the digits on the grid and knows that every sign is equally likely, but, like you, it does not know which signs will come next. It always makes the choice that gives the highest final number on average. The solver gets the same starting number and the same signs, in the same order, as you do.</p>
     <p>Your score compares your game with two benchmarks for your grid and your starting number. A score of <b class="sc-good">100</b> is what perfect play gets on average: it is the final number the solver expects to reach before the game begins. A score of <b class="sc-bad">0</b> is what you would get on average by tapping free squares at random, without thinking. Your final number is placed on this scale. So a score of 50 means that you finished halfway between random tapping and perfect play. Scores can go above 100 or below 0, because of luck.</p>
-    <p>Your score is made of two parts, and they add up to it exactly: <b>score = skill + luck</b>.</p>
-    <p><b>Skill</b> measures only your choices. In each round, once you know <span class="not-inverse">the digit</span><span class="only-inverse-inline">the sign</span>, we compare your choice with the choice the solver would have made from your position, in terms of the final number you can expect from there. If you always make the solver&rsquo;s choice, your skill is 100. Every weaker choice costs points. A skill of 0 means that your choices were, on average, no better than tapping at random. Skill is coloured from <b class="sc-bad">red</b> through <b class="sc-mid">amber</b> to <b class="sc-good">green</b>.</p>
-    <p class="not-det"><b>Luck</b> measures only what you were dealt. Each new <span class="not-inverse">digit</span><span class="only-inverse-inline">sign</span> makes your prospects better or worse than they looked before it came. Luck adds these changes up. It can be positive or negative, and over many games it averages out to zero. Good luck is shown in <b class="sc-good">green</b>, bad luck in <b class="sc-bad">red</b>. In this game luck can be large: even perfect play often scores well below 100, and sometimes far above it.</p>
-    <p class="only-det"><b>Luck</b> plays no part in this variant once the game has begun, because nothing is left to chance. So luck is always 0, and your score equals your skill.</p>
-    <p>After each game you can look back at every round. For each round you see how much luck the draw brought, and how many points your choice cost, if any. The best and the worst final numbers that were possible with hindsight, knowing all the draws in advance, are also shown, but only for information: they are not part of the score.</p>
+    <p>Your score is made of two parts, and they add up to it exactly: <b>score = skill + luck</b>. Skill is measured first, and luck is whatever is left.</p>
+    <p><b>Skill</b> looks only at your choices. In each round, once you know <span class="not-inverse">the digit</span><span class="only-inverse-inline">the sign</span>, we compare your choice with two others: the choice the solver would have made from your position, and a square tapped at random. If your choice was as good as the solver&rsquo;s, it gets full credit. If it was no better than a random tap, it gets no credit. If it was somewhere in between, it gets partial credit. Rounds where a lot was at stake count for more than rounds where little was at stake. Your skill is the result, from 0 to 100: 100 means every choice was as good as the solver&rsquo;s, 0 means your choices were no better than tapping at random. Skill is coloured from <b class="sc-bad">red</b> through <b class="sc-mid">amber</b> to <b class="sc-good">green</b>.</p>
+    <p class="not-det"><b>Luck</b> is the rest: your score minus your skill. It shows how the <span class="not-inverse">digits</span><span class="only-inverse-inline">signs</span> and your choices worked out together, whether the draws rewarded your play or punished it. It can be positive or negative. Good luck is shown in <b class="sc-good">green</b>, bad luck in <b class="sc-bad">red</b>. In this game luck can be large: even perfect play often scores well below 100, and sometimes far above it.</p>
+    <p class="only-det"><b>Luck</b> plays no part in this variant once the game has begun, because nothing is left to chance. So luck is always 0, and your score is your skill.</p>
+    <p>After each game you can look back at every round. For each round you see whether the draw was lucky or unlucky for you, and how much credit your choice earned. The best and the worst final numbers that were possible with hindsight, knowing all the draws in advance, are also shown, but only for information: they are not part of the score.</p>
     <p>There are other variants of the game. The button &ldquo;Other variants&rdquo; below the grid shows them all.</p>
     <p>On the keyboard, the keys 1 to 9 choose the squares, counted row by row from the top left.</p>
   </div>
@@ -953,14 +953,25 @@ function analyse(S, spec, x0, digits, moves) {
   // digits[k] is the round's draw (a digit, or in the inverse a sign)
   const qs = moves.map((m, k) => S.q(m.c, knownAt(spec, digits, k), m.x, digits[k]));
   const expected = S.value(startState(spec), knownAtStart(spec, digits), x0);
-  const randomExp = randomExpect(spec, x0, digits);
-  return { solOps, solDigits, qs, expected, randomExp };
+  const RV = makeRandom(spec, digits);
+  const randomExp = RV.value(startState(spec), x0, 0);
+  // for each of the player's rounds: random tapping from the position before the draw (all the way),
+  // and a random tap now followed by perfect play
+  const rFrom = moves.map((m, k) => RV.value(m.c, m.x, k));
+  const rTap = moves.map((m, k) => {
+    const w = choiceWeights(spec, m.c, k), q = qs[k];
+    let s = 0, n = 0;
+    for (let i = 0; i < q.length; i++) if (q[i] !== null && w[i] > 0) { s += w[i] * q[i]; n += w[i]; }
+    return n ? s / n : null;
+  });
+  return { solOps, solDigits, qs, expected, randomExp, rFrom, rTap };
 }
 
 // ---------- random tapping: the expected final number when a free square is chosen at random ----------
 // Each allowed square is equally likely. Apart from the chain, the expectation is affine in the
 // number x, so each state's value is a pair [a, b] meaning a*x + b.
-function randomExpect(spec, x0, digits) {
+// makeRandom(spec, digits).value(s, x, k): from state s (as the solver sees it), number x, before round k.
+function makeRandom(spec, digits) {
   const memo = new Map();
   const fold = terms => {      // terms: [weight, p, q, [a, b]]  ->  sum of weight * (a*(p*x+q) + b)
     let a = 0, b = 0;
@@ -970,7 +981,6 @@ function randomExpect(spec, x0, digits) {
   const sum4 = c => c[0] + c[1] + c[2] + c[3];
   const less = (c, o) => { const c2 = c.slice(); c2[o]--; return c2; };
   const m = spec.mode;
-  let F;
   if (m === 'chain') {
     const rec = (c, x, d) => {
       const n = sum4(c);
@@ -979,11 +989,12 @@ function randomExpect(spec, x0, digits) {
       for (let o = 0; o < 4; o++) if (c[o]) { const y = OPS[o](x, d); s += c[o] / n * rec(less(c, o), y, chainDigit(y)); }
       return s;
     };
-    return rec(spec.counts.slice(), x0, digits[0]);
+    return { value: (s, x, k) => rec(s.slice(), x, k === 0 ? digits[0] : chainDigit(x)) };
   }
+  let R, enter;
   if (m === 'classic' || m === 'macartan' || m === 'nerd') {
-    const R = (c, dc, k) => {
-      const key = c.join('') + '|' + (dc ? dc.join('') : '') + '|' + k;
+    R = (c, dc, k) => {
+      const key = c.join('') + '|' + (dc ? dc.join('') : '') + '|' + (m === 'nerd' ? k : '');
       if (memo.has(key)) return memo.get(key);
       const n = sum4(c);
       let v;
@@ -1005,9 +1016,10 @@ function randomExpect(spec, x0, digits) {
       memo.set(key, v);
       return v;
     };
-    F = R(spec.counts.slice(), m === 'macartan' ? digitCountsOf(spec.sorted) : null, 0);
+    enter = (s, k) => R(s.slice(), m === 'macartan' ? (() => {
+      const dc = digitCountsOf(spec.sorted); for (const d of digits.slice(0, k)) dc[d]--; return dc; })() : null, k);
   } else if (m === 'rows') {
-    const R = (r, c) => {
+    R = (r, c) => {
       const key = r + '|' + c.join('');
       if (memo.has(key)) return memo.get(key);
       const n = sum4(c);
@@ -1024,9 +1036,13 @@ function randomExpect(spec, x0, digits) {
       memo.set(key, v);
       return v;
     };
-    F = R(0, spec.rows[0].slice());
+    enter = (s, k) => {
+      const r = Math.min(2, Math.floor(k / 3)), rc = s.slice();
+      for (let r2 = r + 1; r2 < 3; r2++) for (let o = 0; o < 4; o++) rc[o] -= spec.rows[r2][o];
+      return R(r, rc);
+    };
   } else if (m === 'diag') {
-    const R = (off, dg) => {
+    R = (off, dg) => {
       const key = off.join('') + '|' + dg.join('');
       if (memo.has(key)) return memo.get(key);
       const moves = diagMoves(off, dg);
@@ -1047,9 +1063,9 @@ function randomExpect(spec, x0, digits) {
       memo.set(key, v);
       return v;
     };
-    F = R(spec.off.slice(), spec.diag.slice());
+    enter = s => R(s.slice(0, 4), s.slice(4));
   } else if (m === 'inverse') {
-    const R = dc => {
+    R = dc => {
       const key = dc.join('');
       if (memo.has(key)) return memo.get(key);
       const n = dc.reduce((a, b) => a + b, 0);
@@ -1067,9 +1083,26 @@ function randomExpect(spec, x0, digits) {
       memo.set(key, v);
       return v;
     };
-    F = R(spec.dc.slice());
+    enter = s => R(s.slice());
   }
-  return F[0] * x0 + F[1];
+  return { value: (s, x, k) => { const F = enter(s, k); return F[0] * x + F[1]; } };
+}
+function randomExpect(spec, x0, digits) { return makeRandom(spec, digits).value(startState(spec), x0, 0); }
+
+// how many free squares stand behind each choice in round k (a random tap picks a square, not a choice)
+function choiceWeights(spec, s, k) {
+  if (spec.mode === 'inverse') return s.slice();                 // digits 0..9
+  if (spec.mode === 'diag') {
+    const off = s.slice(0, 4), dg = s.slice(4), w = Array(8).fill(0);
+    for (const ch of diagMoves(off, dg)) w[ch] = ch < 4 ? off[ch] : dg[ch - 4];
+    return w;
+  }
+  if (spec.mode === 'rows') {
+    const r = Math.min(2, Math.floor(k / 3)), rc = s.slice();
+    for (let r2 = r + 1; r2 < 3; r2++) for (let o = 0; o < 4; o++) rc[o] -= spec.rows[r2][o];
+    return rc;
+  }
+  return s.slice();
 }
 
 </script>
@@ -1453,20 +1486,29 @@ function showResult(res) {
   const E0 = res.expected, Er = res.randomExp;
   const U = E0 - Er;
   const pts = v => U > 1e-9 * Math.max(1, Math.abs(E0)) ? 100 * v / U : 0;
-  // each round: the draw moves the best expected final number (luck), the choice gives some up (cost)
-  let V = E0;
+  // Skill: in each round, how far your choice got from a random tap (0) towards the solver's choice (1),
+  // weighted by what was at stake relative to your position. Luck: the rest (score - skill).
+  let V = E0, wSum = 0, wCredit = 0;
   const judged = G.moves.map((m, k) => {
     const q = res.qs[k];
     const b = argmaxQ(q);
-    const best = q[b], mine = q[m.ch];
+    const best = q[b], mine = q[m.ch], tap = res.rTap[k];
     const same = mine >= best - 1e-9 * Math.max(1, Math.abs(best));
-    const luck = best - V, cost = same ? 0 : mine - best;
+    const drawLuck = best - V;                        // how the draw moved your prospects
+    const room = V - res.rFrom[k];                    // perfect play minus random tapping, from here
+    const stake = tap === null ? 0 : best - tap;      // what this choice was worth, compared with a random tap
+    let credit = null;
+    if (stake > 1e-9 * Math.max(1, Math.abs(best))) {
+      credit = same ? 1 : (mine - tap) / stake;
+      const w = room > 1e-12 ? Math.min(stake / room, 5) : 1;
+      wCredit += w * credit; wSum += w;
+    }
     V = mine;
-    return { ...m, q, b, same, luck, cost };
+    return { ...m, q, b, same, drawLuck, credit };
   });
   const matches = judged.filter(j => j.same).length;
   const scoreP = 100 + pts(xp - E0);
-  const skillP = 100 + pts(judged.reduce((s, j) => s + j.cost, 0));
+  const skillP = nerd ? scoreP : wSum > 0 ? 100 * wCredit / wSum : 100;
   const scoreR = Math.round(scoreP), skillR = Math.round(skillP);
   const luckR = scoreR - skillR;                 // so that the shown numbers add up exactly
   const solScoreR = Math.round(100 + pts(xs - E0)), solLuckR = solScoreR - 100;
@@ -1477,8 +1519,8 @@ function showResult(res) {
     : skillP >= 25 ? 'Shaky play.' : skillP >= 0 ? 'Barely better than chance.' : 'Worse than tapping at random.';
   let verdict = 'Your choices earned a skill of ' + num(skillR) + '. ';
   if (nerd) verdict += 'Nothing was left to chance in this variant, so your score is your skill.';
-  else if (luckR >= 5) verdict += 'The draws were kind to you: luck added ' + luckR + ' points.';
-  else if (luckR <= -5) verdict += 'The draws were against you: luck cost you ' + (-luckR) + ' points.';
+  else if (luckR >= 5) verdict += 'Luck was on your side: it added ' + luckR + ' points.';
+  else if (luckR <= -5) verdict += 'Luck was against you: it cost you ' + (-luckR) + ' points.';
   else verdict += 'Luck hardly mattered this time.';
   verdict += ' In ' + matches + ' of the 9 rounds you made the same choice as the solver would have made from your position.';
   $('headline').textContent = band;
@@ -1497,8 +1539,15 @@ function showResult(res) {
 
   // the scale from random tapping to perfect play
   const pos = v => Math.max(0, Math.min(100, (v + 25) / 150 * 100));
-  $('markYou').style.left = pos(scoreP) + '%';
-  $('markSol').style.left = pos(100 + pts(xs - E0)) + '%';
+  const place = (el, v) => {
+    const p = pos(v); el.style.left = p + '%';
+    const s = el.querySelector('span');
+    s.style.left = p < 10 ? '0' : p > 90 ? 'auto' : '50%';
+    s.style.right = p > 90 ? '0' : 'auto';
+    s.style.transform = p < 10 || p > 90 ? 'none' : 'translateX(-50%)';
+  };
+  place($('markYou'), scoreP);
+  place($('markSol'), 100 + pts(xs - E0));
   $('markYou').querySelector('span').textContent = 'you ' + num(scoreR);
   $('markSol').querySelector('span').textContent = 'solver ' + num(solScoreR);
 
@@ -1513,10 +1562,9 @@ function showResult(res) {
     'A score of 100 is what perfect play gets on average with this grid and this starting number' +
     (G.mode === 'macartan' ? ' and these nine digits' : G.mode === 'nerd' ? ' and this sequence of digits' : chain ? ' and this first digit' : '') +
     '. A score of 0 is what tapping free squares at random gets on average. ' +
-    'Skill measures only your choices: 100 if every choice was the one the solver would have made from your position, 0 if your choices were on average no better than random tapping. ' +
-    (nerd ? 'In this variant nothing is left to chance, so luck is always 0 and your score equals your skill. '
-      : 'Luck measures only the ' + (inv ? 'signs' : 'digits') + ' you were dealt: how much better or worse they turned out than could be expected before each draw. ') +
-    'Your score is skill plus luck. The best and worst final numbers possible with hindsight are shown for information only.';
+    (nerd ? 'In this variant nothing is left to chance, so your score is your skill, and luck is 0. '
+      : 'Skill looks only at your choices. In each round, a choice that matched the solver\u2019s gets full credit, a choice no better than a random tap gets none, and anything in between gets partial credit. Rounds where more was at stake count for more. Luck is the rest: your score minus your skill. It shows how the ' + (inv ? 'signs' : 'digits') + ' and your choices worked out together. ') +
+    'The best and worst final numbers possible with hindsight are shown for information only.';
 
   const youCells = G.used.map((u, i) => ({ o: inv ? u.o : G.grid[i], d: u.d, round: u.round }));
   const minis = [
@@ -1535,11 +1583,18 @@ function showResult(res) {
   const where = ch => isDiag ? (ch >= 4 ? ON_DIAG : OFF_DIAG) : '';
   $('rounds').innerHTML = judged.map((j, k) => {
     const after = OPS[j.o](j.x, j.d);
-    const lp = pts(j.luck), cp = pts(j.cost);
+    const lp = pts(j.drawLuck);
     let tags = '';
-    if (!nerd && Math.abs(lp) >= 0.5) tags += '<span class="tag ' + luckClass(lp, false) + '">luck ' + signed(Math.round(lp)) + '</span>';
+    if (!nerd) {
+      if (lp >= 5) tags += '<span class="tag t-good">lucky ' + (inv ? 'sign' : 'digit') + '</span>';
+      else if (lp <= -5) tags += '<span class="tag t-bad">unlucky ' + (inv ? 'sign' : 'digit') + '</span>';
+    }
     if (j.same) tags += '<span class="tag t-good">best choice</span>';
-    else tags += '<span class="tag ' + (cp > -5 ? 't-mid' : 't-bad') + '">choice ' + (cp > -0.5 ? '−<1' : signed(Math.round(cp))) + '</span>';
+    else if (j.credit === null) tags += '<span class="tag t-flat">nothing at stake</span>';
+    else {
+      const pc = Math.round(100 * j.credit);
+      tags += '<span class="tag ' + (pc >= 60 ? 't-mid' : 't-bad') + '">' + (pc < 0 ? 'worse than a random tap' : 'choice: ' + pc + '% of the best') + '</span>';
+    }
     let s;
     if (inv) {
       s = '<b>Round ' + (k + 1) + '.</b> Your number was ' + fmt(j.x) + ' and the sign was <span class="c' + j.o + '">' + WORD[j.o] + '</span>. ' +
