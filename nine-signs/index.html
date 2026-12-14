@@ -234,7 +234,12 @@
   .sq.locked{opacity:.38;cursor:default}
   .sq.locked:hover{transform:none;box-shadow:0 2px 0 rgba(29,35,64,.06)}
   .sq.active{border-color:var(--soft);box-shadow:0 0 0 3px rgba(29,35,64,.08)}
-  .only-diag, .only-chain{display:none}
+  .only-diag, .only-chain, .only-joker, .only-walk{display:none}
+  body.mode-joker .only-joker, body.mode-walk .only-walk{display:block}
+  body.mode-rows .solver-classic, body.mode-diag .solver-classic, body.mode-joker .solver-classic, body.mode-walk .solver-classic{display:none}
+  .tile.joker{background:linear-gradient(135deg,#c08a12,#e2b13c);color:#fffdf8}
+  sup.star{font-size:.55em;color:#c08a12;margin-left:1px}
+  .sq.lastsq{box-shadow:0 0 0 3px rgba(29,35,64,.55)}
   body.mode-diag .only-diag, body.mode-chain .only-chain{display:block}
   body.mode-chain .only-classic, body.mode-chain .not-chain{display:none}
   .only-inverse{display:none}
@@ -273,7 +278,7 @@
     <div class="nextbox">
       <div class="tile num" id="tile">5</div>
       <span class="lab" id="nextLabel">next digit</span>
-      <span class="lab small">&nbsp;</span>
+      <span class="lab small" id="nextNote">&nbsp;</span>
     </div>
   </div>
 
@@ -285,6 +290,7 @@
 
   <div class="grid" id="grid"></div>
   <p class="lab small only-diag" style="margin:16px 0 0">the three squares with dashed borders form the diagonal</p>
+  <p class="lab small only-walk" style="margin:16px 0 0">after your first square, each new square must touch the one before; the dark ring marks where you are</p>
 
   <div class="ctrl">
     <button id="newBtn">New game</button>
@@ -302,6 +308,9 @@
     <p class="only-chain">In this variant, the chain, only the first digit is drawn at random. After that, each new digit is the last digit before the decimal point of your current number that is not a 0. So if your number is 47.5, the next digit is 7. If your number is −23, the next digit is 3, because the minus sign is ignored. If your number is 30, the next digit is 3, and if it is 1,200, the next digit is 2, because zeros are skipped. If your number is below 1, as with 0.4, the next digit is 1.</p>
     <p class="only-chain">So after the first digit nothing is left to chance: your choices decide which digits come, and you can work out the whole game in advance. Under each free square you see what your number would become, and which digit would come next.</p>
     <p class="only-macartan">You start with a number from 1 to 9. In this variant, Macartan&rsquo;s variant, you also see all nine digits of the game before it begins. They are shown in a row above the grid, sorted from small to large. So you know which digits will come, but you do not know in which order they will come. In each round, one of the digits that have not yet been played is picked at random, every one of them equally likely, and highlighted. You must play that digit: you choose a free square for it. Digits that have already been played are faded out.</p>
+    <p class="only-joker">In this variant, the joker, one of the nine draws is a joker instead of a digit. You know that exactly one joker will come, but you do not know in which round. It is equally likely to come in any round, so the longer it has not come, the more likely it becomes that it comes next. Under the next digit you can see whether the joker is still to come.</p>
+    <p class="only-joker">When the joker comes, you choose a free square for it, as with any digit. The joker then becomes the best digit for that square: a 9 on a plus or a times square, a 1 on a minus or a divided-by square. (If your number is below zero, times and divided by swap: a 1 on times, a 9 on divided by.) So a joker on a times square multiplies your number by 9, and a joker on a divided-by square does no harm at all. The question is which square you want to keep free for it while you wait.</p>
+    <p class="only-walk">In this variant, the walk, you choose your first square freely. After that, each new square must touch the square you used just before, sideways or diagonally, like a king moves in chess. The square you are on has a dark ring, and squares you cannot reach are greyed out. Squares that would lead you into a dead end, where you could no longer reach all the remaining squares, are greyed out too, so you can never get stuck. You are planning a route through the grid: a sign in a corner can only be reached from its neighbours, and the centre touches every square.</p>
     <p class="only-rows">In this variant, row by row, you fill the grid one row at a time. The first three digits must go into the top row, the next three digits into the middle row, and the last three digits into the bottom row. Within a row, you choose which square each digit goes to. The row you are filling is marked, and the squares of the other rows are greyed out until it is their turn.</p>
     <p class="only-rows">In this variant, no row has the same sign three times. In such a row it would not matter which square you choose, so these grids are left out.</p>
     <p class="only-diag">In this variant, the diagonal, there is one extra rule. The three squares from the top left to the bottom right form the diagonal; they have dashed borders. You can start the diagonal whenever you like, by putting a digit on one of its squares. But once you have started it, the next two digits must also go on the diagonal, until all three of its squares are used. You do not know these next two digits when you start. If you have not started the diagonal by round 7, the last three digits go on it.</p>
@@ -312,8 +321,10 @@
     <p class="only-nerd">Because you know the whole sequence, there is no luck in this variant. There is one best way to fill the grid, and the puzzle is to find it. You can think ahead as long as you like before you make your first move.</p>
     <p class="only-macartan">Because you know which digits are still to come, you can plan: for example, you can keep a times square for a 9 that you know is still out there. But you do not know when it will come, so the question in each round is still which signs you want to keep for later.</p>
     <h3>How you are scored</h3>
-    <p class="only-classic">You play against a solver. The solver knows the grid and knows that every digit from 1 to 9 is equally likely, but, like you, it does not know which digits will come next. It always makes the choice that gives the highest final number on average. The solver gets the same starting number and the same digits, in the same order, as you do.</p>
+    <p class="only-classic solver-classic">You play against a solver. The solver knows the grid and knows that every digit from 1 to 9 is equally likely, but, like you, it does not know which digits will come next. It always makes the choice that gives the highest final number on average. The solver gets the same starting number and the same digits, in the same order, as you do.</p>
     <p class="only-macartan">You play against a solver. The solver knows the grid, and, like you, it sees the nine digits of the game but does not know in which order they will come. It always makes the choice that gives the highest final number on average. The solver gets the same starting number and the same digits, in the same order, as you do.</p>
+    <p class="only-joker">You play against a solver. The solver knows the grid, knows that every digit from 1 to 9 is equally likely, and knows that exactly one joker will come, but, like you, it does not know which digits will come next or when the joker will come. It always makes the choice that gives the highest final number on average. The solver gets the same starting number and the same draws, in the same order, as you do, including the joker.</p>
+    <p class="only-walk">You play against a solver. The solver knows the grid and knows that every digit from 1 to 9 is equally likely, but, like you, it does not know which digits will come next. It follows the same rule as you: each new square must touch the one before. It always makes the choice that gives the highest final number on average. The solver gets the same starting number and the same digits, in the same order, as you do.</p>
     <p class="only-rows">You play against a solver. The solver knows the grid and knows that every digit from 1 to 9 is equally likely, but, like you, it does not know which digits will come next. It follows the same rule as you: it fills the grid row by row. It always makes the choice that gives the highest final number on average. The solver gets the same starting number and the same digits, in the same order, as you do.</p>
     <p class="only-diag">You play against a solver. The solver knows the grid and knows that every digit from 1 to 9 is equally likely, but, like you, it does not know which digits will come next. It follows the same rule as you: once it starts the diagonal, it must finish it. It always makes the choice that gives the highest final number on average. The solver gets the same starting number and the same digits, in the same order, as you do.</p>
     <p class="only-nerd">You play against a solver. In this variant the solver knows the whole sequence, just like you, so it always finds the best possible way to fill the grid.</p>
@@ -598,7 +609,7 @@ function hindsightStaged(stages, x0, digits) {
     for (let o = 0; o < 4; o++) {
       if (!c[o]) continue;
       c[o]--; path.push(o);
-      rec(OPS[o](x, digits[k]), k + 1);
+      rec(digits[k] === 0 ? applyDraw(o, x, 0) : OPS[o](x, digits[k]), k + 1);
       path.pop(); c[o]++;
     }
   }
@@ -848,6 +859,156 @@ function hindsightInverse(dc0, x0, signs) {
   return { best, worst, bestPath, worstPath };
 }
 
+// ---------- The joker: exactly one of the nine draws is a joker (digit 0 here), at a uniformly random round.
+// It becomes the best digit for the square it is put on. V(c, j): j = joker still to come.
+function jokerVal(o, x) {
+  if (o === 0) return 9;
+  if (o === 1) return 1;
+  if (o === 2) return x >= 0 ? 9 : 1;
+  return x >= 0 ? 1 : 9;
+}
+function applyDraw(o, x, d) { return d === 0 ? OPS[o](x, jokerVal(o, x)) : OPS[o](x, d); }
+function buildJokerSolver(counts) {
+  const memo = new Map();
+  function V(c, j) {
+    const k = key(c) * 2 + (j ? 1 : 0);
+    if (memo.has(k)) return memo.get(k);
+    const n = c[0] + c[1] + c[2] + c[3];
+    let F;
+    if (n === 0) F = { a: [1], b: [0], xs: [] };
+    else {
+      const hs = [], ws = [];
+      const pJ = j ? 1 / n : 0;
+      if (j) {                       // the joker comes now: best sign and best digit
+        const lines = [];
+        for (let o = 0; o < 4; o++) if (c[o]) {
+          const c2 = c.slice(); c2[o]--;
+          for (let d = 1; d <= 9; d++) { const [p, q] = affine(o, d); for (const L of compose(V(c2, false), p, q)) lines.push(L); }
+        }
+        hs.push(envFromLines(lines)); ws.push(pJ);
+      }
+      if (pJ < 1) for (let d = 1; d <= 9; d++) {
+        const lines = [];
+        for (let o = 0; o < 4; o++) if (c[o]) {
+          const c2 = c.slice(); c2[o]--;
+          const [p, q] = affine(o, d);
+          for (const L of compose(V(c2, j), p, q)) lines.push(L);
+        }
+        hs.push(envFromLines(lines)); ws.push((1 - pJ) / 9);
+      }
+      F = envSum(hs, 1, ws);
+      const used = counts.map((m, i) => m - c[i]);
+      const [lo, hi] = reachRange(used);
+      const pad = 1e-6 * Math.max(1, Math.abs(lo), Math.abs(hi));
+      F = clipSimplify(F, lo - pad, hi + pad);
+    }
+    memo.set(k, F);
+    return F;
+  }
+  V(counts, true);
+  return {
+    value(c, j, x) { return envEval(V(c, j), x); },
+    // d = 0 means the joker; jAfter = joker still to come after this round
+    q(c, jAfter, x, d) {
+      const out = [null, null, null, null];
+      for (let o = 0; o < 4; o++) {
+        if (!c[o]) continue;
+        const c2 = c.slice(); c2[o]--;
+        out[o] = d === 0 ? envEval(V(c2, false), applyDraw(o, x, 0)) : envEval(V(c2, jAfter), OPS[o](x, d));
+      }
+      return out;
+    },
+    memo,
+  };
+}
+
+// ---------- The walk: after the first square, each square must touch the previous one (king moves),
+// and only squares from which all remaining squares can still be visited are allowed.
+const KING = (() => {
+  const a = [];
+  for (let i = 0; i < 9; i++) {
+    a.push([]);
+    for (let j = 0; j < 9; j++) if (i !== j && Math.abs((i % 3) - (j % 3)) <= 1 && Math.abs(Math.floor(i / 3) - Math.floor(j / 3)) <= 1) a[i].push(j);
+  }
+  return a;
+})();
+const completeMemo = new Map();
+function canComplete(mask, last) {         // last is already in mask
+  if (mask === 511) return true;
+  const k = mask * 10 + last;
+  if (completeMemo.has(k)) return completeMemo.get(k);
+  let ok = false;
+  for (const j of KING[last]) if (!(mask & (1 << j)) && canComplete(mask | (1 << j), j)) { ok = true; break; }
+  completeMemo.set(k, ok);
+  return ok;
+}
+function walkMoves(mask, last) {
+  const out = [];
+  const cand = last < 0 ? [0, 1, 2, 3, 4, 5, 6, 7, 8] : KING[last];
+  for (const i of cand) if (!(mask & (1 << i)) && canComplete(mask | (1 << i), i)) out.push(i);
+  return out;
+}
+function buildWalkSolver(grid) {
+  const memo = new Map();
+  const total = countsOfGrid(grid);
+  function V(mask, last) {
+    const k = mask * 10 + (last + 1);
+    if (memo.has(k)) return memo.get(k);
+    let F;
+    if (mask === 511) F = { a: [1], b: [0], xs: [] };
+    else {
+      const moves = walkMoves(mask, last);
+      const hs = [];
+      for (let d = 1; d <= 9; d++) {
+        const lines = [];
+        for (const i of moves) {
+          const [p, q] = affine(grid[i], d);
+          for (const L of compose(V(mask | (1 << i), i), p, q)) lines.push(L);
+        }
+        hs.push(envFromLines(lines));
+      }
+      F = envSum(hs, 1 / 9);
+      const used = [0, 0, 0, 0];
+      for (let i = 0; i < 9; i++) if (mask & (1 << i)) used[grid[i]]++;
+      const [lo, hi] = reachRange(used);
+      const pad = 1e-6 * Math.max(1, Math.abs(lo), Math.abs(hi));
+      F = clipSimplify(F, lo - pad, hi + pad);
+    }
+    memo.set(k, F);
+    return F;
+  }
+  V(0, -1);
+  return {
+    // s = [mask, last]; choices are squares 0..8
+    value(s, _, x) { return envEval(V(s[0], s[1]), x); },
+    q(s, _, x, d) {
+      const out = Array(9).fill(null);
+      for (const i of walkMoves(s[0], s[1])) out[i] = envEval(V(s[0] | (1 << i), i), OPS[grid[i]](x, d));
+      return out;
+    },
+    memo,
+  };
+}
+function countsOfGrid(g) { const c = [0, 0, 0, 0]; for (const o of g) c[o]++; return c; }
+function hindsightWalk(grid, x0, digits) {
+  let best = -Infinity, worst = Infinity, bestPath = null, worstPath = null;
+  const path = [];
+  function rec(mask, last, x, k) {
+    if (k === digits.length) {
+      if (x > best) { best = x; bestPath = path.slice(); }
+      if (x < worst) { worst = x; worstPath = path.slice(); }
+      return;
+    }
+    for (const i of walkMoves(mask, last)) {
+      path.push(i);
+      rec(mask | (1 << i), i, OPS[grid[i]](x, digits[k]), k + 1);
+      path.pop();
+    }
+  }
+  rec(0, -1, x0, 0);
+  return { best, worst, bestPath, worstPath };
+}
+
 
 // ---------- the solver for each variant, and the analysis of a finished game ----------
 // spec: { mode, counts, rows (row by row), sorted (Macartan's variant) }
@@ -856,11 +1017,13 @@ function stagesOf(spec) { return spec.mode === 'rows' ? spec.rows : [spec.counts
 // the state the solver works with: sign counts, or for the diagonal 8 numbers (off the diagonal, then on it)
 function startState(spec) {
   if (spec.mode === 'inverse') return spec.dc.slice();
+  if (spec.mode === 'walk') return [0, -1];
   return spec.mode === 'diag' ? spec.off.concat(spec.diag) : spec.counts.slice();
 }
 function hindsightFor(spec, x0, digits) {
   if (spec.mode === 'chain') return chainSearch(spec.counts, x0, digits[0]);
   if (spec.mode === 'inverse') return hindsightInverse(spec.dc, x0, digits);
+  if (spec.mode === 'walk') return hindsightWalk(spec.grid, x0, digits);
   return spec.mode === 'diag' ? hindsightDiag(spec.off, spec.diag, x0, digits) : hindsightStaged(stagesOf(spec), x0, digits);
 }
 function makeSolverFor(spec) {
@@ -879,6 +1042,11 @@ function makeSolverFor(spec) {
       },
     };
   }
+  if (spec.mode === 'joker') {
+    const J = buildJokerSolver(spec.counts);
+    return { value(c, j, x) { return J.value(c, j, x); }, q(c, jAfter, x, d) { return J.q(c, jAfter, x, d); } };
+  }
+  if (spec.mode === 'walk') return buildWalkSolver(spec.grid);
   if (spec.mode === 'inverse') {
     // in the inverse the round's draw is a sign, and a choice is a digit 1..9
     const I = buildInverseSolver(spec.dc);
@@ -925,6 +1093,7 @@ function knownAt(spec, digits, k) {
   if (spec.mode === 'macartan') return digitCountsOf(digits.slice(k + 1));
   if (spec.mode === 'nerd') return digits.slice(k + 1);
   if (spec.mode === 'rows') return k;
+  if (spec.mode === 'joker') return !digits.slice(0, k + 1).includes(0);   // joker still to come after round k
   return null;
 }
 function knownAtStart(spec, digits) {
@@ -932,7 +1101,17 @@ function knownAtStart(spec, digits) {
   if (spec.mode === 'nerd') return digits.slice();
   if (spec.mode === 'rows') return 0;
   if (spec.mode === 'chain') return digits[0];
+  if (spec.mode === 'joker') return true;
   return null;
+}
+// one move: from state c and number x, choice ch with draw d -> [new state, new number]
+function stepState(spec, c, x, ch, d) {
+  const m = spec.mode;
+  if (m === 'walk') return [[c[0] | (1 << ch), ch], OPS[spec.grid[ch]](x, d)];
+  const c2 = c.slice(); c2[ch]--;
+  if (m === 'inverse') return [c2, OPS[d](x, ch)];
+  if (m === 'diag') return [c2, OPS[ch % 4](x, d)];
+  return [c2, applyDraw(ch, x, d)];
 }
 function argmaxQ(q) {
   let b = -1;
@@ -949,8 +1128,7 @@ function analyse(S, spec, x0, digits, moves) {
     if (spec.mode !== 'chain') d = digits[k];       // in the chain the solver makes its own digits
     const ch = argmaxQ(S.q(c, knownAt(spec, digits, k), x, d));
     solOps.push(ch); solDigits.push(d);
-    if (spec.mode === 'inverse') x = OPS[d](x, ch); else x = OPS[ch % 4](x, d);
-    c[ch]--;
+    [c, x] = stepState(spec, c, x, ch, d);
     if (spec.mode === 'chain') d = chainDigit(x);
   }
   // digits[k] is the round's draw (a digit, or in the inverse a sign)
@@ -995,7 +1173,7 @@ function makeRandom(spec, digits) {
     return { value: (s, x, k) => rec(s.slice(), x, k === 0 ? digits[0] : chainDigit(x)) };
   }
   let R, enter;
-  if (m === 'classic' || m === 'macartan' || m === 'nerd') {
+  if (m === 'classic' || m === 'macartan' || m === 'nerd' || m === 'joker') {   // the joker counts as an ordinary random digit here
     R = (c, dc, k) => {
       const key = c.join('') + '|' + (dc ? dc.join('') : '') + '|' + (m === 'nerd' ? k : '');
       if (memo.has(key)) return memo.get(key);
@@ -1067,6 +1245,24 @@ function makeRandom(spec, digits) {
       return v;
     };
     enter = s => R(s.slice(0, 4), s.slice(4));
+  } else if (m === 'walk') {
+    R = (mask, last) => {
+      const key = mask * 10 + (last + 1);
+      if (memo.has(key)) return memo.get(key);
+      let v;
+      if (mask === 511) v = [1, 0];
+      else {
+        const moves = walkMoves(mask, last), terms = [];
+        for (let d = 1; d <= 9; d++) for (const i of moves) {
+          const [p, q] = affine(spec.grid[i], d);
+          terms.push([1 / moves.length / 9, p, q, R(mask | (1 << i), i)]);
+        }
+        v = fold(terms);
+      }
+      memo.set(key, v);
+      return v;
+    };
+    enter = s => R(s[0], s[1]);
   } else if (m === 'inverse') {
     R = dc => {
       const key = dc.join('');
@@ -1095,6 +1291,7 @@ function randomExpect(spec, x0, digits) { return makeRandom(spec, digits).value(
 // how many free squares stand behind each choice in round k (a random tap picks a square, not a choice)
 function choiceWeights(spec, s, k) {
   if (spec.mode === 'inverse') return s.slice();                 // digits 0..9
+  if (spec.mode === 'walk') { const w = Array(9).fill(0); for (const i of walkMoves(s[0], s[1])) w[i] = 1; return w; }
   if (spec.mode === 'diag') {
     const off = s.slice(0, 4), dg = s.slice(4), w = Array(8).fill(0);
     for (const ch of diagMoves(off, dg)) w[ch] = ch < 4 ? off[ch] : dg[ch - 4];
@@ -1140,10 +1337,14 @@ const VARIANTS = [
     desc: 'You see all nine digits before the game begins, but not the order in which they will come. In each round one of the remaining digits is picked at random and you must play it.' },
   { id: 'nerd', name: 'The nerd\u2019s variant', label: 'The nerd\u2019s variant',
     desc: 'You see all nine digits and the order in which they will come, right from the start. No luck is left, only thinking ahead. The solver plays with perfect hindsight, so its score is always 100.' },
+  { id: 'joker', name: 'The joker', label: 'The joker',
+    desc: 'The digits come as in the classic game, but one of the nine is a joker. You know it will come, you do not know when. The joker becomes the best digit for whatever square you put it on.' },
   { id: 'rows', name: 'Row by row', label: 'Row by row',
     desc: 'The digits come as in the classic game, but you fill the grid one row at a time: the first three digits go into the top row, the next three into the middle row, the last three into the bottom row. Within a row, you choose the square.' },
   { id: 'diag', name: 'The diagonal', label: 'The diagonal',
     desc: 'The digits come as in the classic game. But once you put a digit on the diagonal from the top left to the bottom right, the next two digits must also go on the diagonal. You decide when to start it.' },
+  { id: 'walk', name: 'The walk', label: 'The walk',
+    desc: 'The digits come as in the classic game, but after your first square, each new square must touch the one before, sideways or diagonally, like a king in chess. You plan a route through the grid.' },
   { id: 'chain', name: 'The chain', label: 'The chain',
     desc: 'Only the first digit is drawn at random. After that, each digit is the last non-zero digit before the decimal point of your current number, so your own choices decide which digits come. Nothing is left to chance.' },
   { id: 'inverse', name: 'The inverse', label: 'The inverse',
@@ -1181,7 +1382,7 @@ let mode = 'classic';
 let G = null;          // current game
 let busy = false;
 const tallies = {};
-for (const v of ['classic', 'macartan', 'nerd', 'rows', 'diag', 'chain', 'inverse']) tallies[v] = { n: 0, score: 0, skill: 0, luck: 0, sol: 0 };
+for (const v of ['classic', 'macartan', 'nerd', 'joker', 'rows', 'diag', 'walk', 'chain', 'inverse']) tallies[v] = { n: 0, score: 0, skill: 0, luck: 0, sol: 0 };
 
 function modeFromHash() {
   const h = (location.hash || '').replace('#', '');
@@ -1195,6 +1396,8 @@ function setMode(m) {
   document.body.classList.toggle('mode-diag', m === 'diag');
   document.body.classList.toggle('mode-chain', m === 'chain');
   document.body.classList.toggle('mode-inverse', m === 'inverse');
+  document.body.classList.toggle('mode-joker', m === 'joker');
+  document.body.classList.toggle('mode-walk', m === 'walk');
   $('nextLabel').textContent = m === 'inverse' ? 'next sign' : 'next digit';
   const v = VARIANTS.find(x => x.id === m);
   $('variantName').textContent = v.label;
@@ -1224,6 +1427,9 @@ function newGame() {
     G.next = G.order[0];
   } else if (mode === 'inverse') {
     G.next = Math.floor(Math.random() * 4);
+  } else if (mode === 'joker') {
+    G.jokerRound = Math.floor(Math.random() * 9);   // exactly one joker, at a random round; 0 stands for the joker
+    G.next = G.jokerRound === 0 ? 0 : rnd19();
   } else {
     G.next = rnd19();
   }
@@ -1233,7 +1439,7 @@ function newGame() {
     rows: [0, 1, 2].map(r => countsOf(G.grid.slice(3 * r, 3 * r + 3))),
     off: countsOf(G.grid.filter((o, i) => !DIAG.includes(i))),
     diag: countsOf(DIAG.map(i => G.grid[i])),
-    dc: mode === 'inverse' ? digitCounts(G.grid) : null };
+    dc: mode === 'inverse' ? digitCounts(G.grid) : null, grid: G.grid.slice() };
   if (prevId) postToWorker({ type: 'drop', id: prevId });
   prevId = G.id;
   G.solver = null;
@@ -1283,11 +1489,15 @@ function analyseGame(g, done) {
 // the state as the solver sees it (for the diagonal: signs left off it, then on it)
 function stateVec() {
   if (G.mode === 'inverse') return digitCounts(G.grid.filter((d, i) => !G.used[i]));
+  if (G.mode === 'walk') return [usedMask(), lastSquare()];
   if (G.mode !== 'diag') return remaining();
   const s = Array(8).fill(0);
   for (let i = 0; i < 9; i++) if (!G.used[i]) s[G.grid[i] + (DIAG.includes(i) ? 4 : 0)]++;
   return s;
 }
+function usedMask() { let m = 0; for (let i = 0; i < 9; i++) if (G.used[i]) m |= 1 << i; return m; }
+function lastSquare() { return G.moves.length ? G.moves[G.moves.length - 1].i : -1; }
+const PLACE = ['top left', 'top middle', 'top right', 'middle left', 'centre', 'middle right', 'bottom left', 'bottom middle', 'bottom right'];
 function diagLeft() { return DIAG.filter(i => !G.used[i]).length; }
 function remaining() {
   const c = G.counts.slice();
@@ -1308,9 +1518,13 @@ function render(fresh) {
     : 'all nine squares used';
   $('startedAt').textContent = 'started at ' + G.x0;
   const tile = $('tile');
+  $('nextNote').innerHTML = G.mode !== 'joker' ? '&nbsp;'
+    : G.round < 9 && G.next === 0 ? 'this is the joker'
+    : G.moves.some(m => m.d === 0) ? 'joker used' : 'joker still to come';
+  tile.classList.toggle('joker', G.mode === 'joker' && G.round < 9 && G.next === 0);
   if (G.round < 9) {
     const inv = G.mode === 'inverse';
-    tile.textContent = inv ? SIGN[G.next] : G.next;
+    tile.textContent = inv ? SIGN[G.next] : G.next === 0 ? '\u2605' : G.next;
     tile.style.background = inv ? 'var(--o' + G.next + ')' : '';
     tile.classList.remove('gone');
     tile.classList.remove('pop'); void tile.offsetWidth; tile.classList.add('pop');
@@ -1340,10 +1554,11 @@ function render(fresh) {
     const b = gridEl.children[i];
     const o = G.grid[i], u = G.used[i];
     const locked = !u && !playable(i);
-    const lockable = G.mode === 'rows' || (G.mode === 'diag' && diagLeft() > 0 && diagLeft() < 3);
+    const lockable = G.mode === 'rows' || (G.mode === 'diag' && diagLeft() > 0 && diagLeft() < 3) || (G.mode === 'walk' && G.round > 0);
     b.className = 'sq o' + o + (u ? ' used' : '') + (locked ? ' locked' : '') +
       (lockable && !u && !locked && G.round < 9 ? ' active' : '') +
-      (G.mode === 'diag' && DIAG.includes(i) ? ' dg' : '');
+      (G.mode === 'diag' && DIAG.includes(i) ? ' dg' : '') +
+      (G.mode === 'walk' && G.round > 0 && i === lastSquare() ? ' lastsq' : '');
     if (G.mode === 'inverse') {
       b.className = 'sq inv' + (u ? ' used o' + u.o : '');
       if (u) {
@@ -1355,10 +1570,10 @@ function render(fresh) {
         b.setAttribute('aria-label', 'digit ' + o + (res ? ', your number would become ' + res.slice(2) : ''));
       }
     } else if (u) {
-      b.innerHTML = '<span class="sg num">' + SIGN[o] + '\u2009' + u.d + '</span><span class="pv">round ' + u.round + '</span>';
+      b.innerHTML = '<span class="sg num">' + SIGN[o] + '\u2009' + u.d + (u.joker ? '<sup class="star">\u2605</sup>' : '') + '</span><span class="pv">round ' + u.round + '</span>';
       b.setAttribute('aria-label', WORD[o] + ' ' + u.d + ', used in round ' + u.round);
     } else {
-      const y = OPS[o](G.x, G.next);
+      const y = applyDraw(o, G.x, G.next);
       const res = G.round < 9 && !locked ? '= ' + fmt(y) : '';
       const nxt = G.mode === 'chain' && res && G.round < 8 ? ' \u00b7 next ' + chainDigit(y) : '';
       b.innerHTML = '<span class="key num">' + (i + 1) + '</span><span class="sg">' + SIGN[o] + '</span><span class="pv num">' + res + nxt + '</span>';
@@ -1383,6 +1598,7 @@ function tweenNumber(from, to, ms) {
 function playable(i) {
   if (G.round >= 9 || G.used[i]) return false;
   if (G.mode === 'diag') { const n = diagLeft(); return !(n > 0 && n < 3) || DIAG.includes(i); }
+  if (G.mode === 'walk') return walkMoves(usedMask(), lastSquare()).includes(i);
   return G.mode !== 'rows' || Math.floor(i / 3) === Math.floor(G.round / 3);
 }
 function choose(i) {
@@ -1391,22 +1607,23 @@ function choose(i) {
   const inv = G.mode === 'inverse';
   // o: the sign applied, d: the digit used
   const o = inv ? G.next : G.grid[i], d = inv ? G.grid[i] : G.next;
-  const before = G.x, after = OPS[o](before, d);
-  const move = { i, o, d, x: before, c: stateVec(),
-    ch: inv ? d : G.mode === 'diag' && DIAG.includes(i) ? o + 4 : o };
+  const val = !inv && d === 0 ? jokerVal(o, G.x) : d;        // the joker takes the best digit for this square
+  const before = G.x, after = OPS[o](before, val);
+  const move = { i, o, d, val, x: before, c: stateVec(),
+    ch: inv ? d : G.mode === 'walk' ? i : G.mode === 'diag' && DIAG.includes(i) ? o + 4 : o };
   if (G.mode === 'macartan') {
     const k = currentChip(); if (k >= 0) G.chipUsed[k] = true;
   }
   G.moves.push(move);
   G.digits.push(inv ? o : d);       // the round's draw: a digit, or in the inverse a sign
-  G.used[i] = { d, o, round: G.round + 1 };
+  G.used[i] = { d: val, o, round: G.round + 1, joker: !inv && d === 0 };
   G.x = after;
 
   // the digit flies into the square
   const tile = $('tile'), sq = $('grid').children[i];
   const tr = tile.getBoundingClientRect(), sr = sq.getBoundingClientRect();
   const fly = document.createElement('div');
-  fly.className = 'fly num'; fly.textContent = inv ? SIGN[o] : d;
+  fly.className = 'fly num'; fly.textContent = inv ? SIGN[o] : d === 0 ? '\u2605' : d;
   if (inv) fly.style.background = 'var(--o' + o + ')';
   fly.style.left = tr.left + 'px'; fly.style.top = tr.top + 'px';
   document.body.appendChild(fly);
@@ -1422,7 +1639,8 @@ function choose(i) {
     G.round++;
     if (G.round < 9) G.next = (G.mode === 'macartan' || G.mode === 'nerd') ? G.order[G.round]
       : G.mode === 'chain' ? chainDigit(G.x)
-      : G.mode === 'inverse' ? Math.floor(Math.random() * 4) : rnd19();
+      : G.mode === 'inverse' ? Math.floor(Math.random() * 4)
+      : G.mode === 'joker' ? (G.round === G.jokerRound ? 0 : rnd19()) : rnd19();
     render(false);
     sq.classList.add('flash');
     setTimeout(() => sq.classList.remove('flash'), 650);
@@ -1453,7 +1671,8 @@ function placeOnGrid(grid, seq, byRow) {
     for (let i = 0; i < 9; i++) {
       if (byRow && Math.floor(i / 3) !== Math.floor(k / 3)) continue;
       if (s.onDiag !== undefined && s.onDiag !== DIAG.includes(i)) continue;
-      if (!cells[i] && grid[i] === s.o) { cells[i] = { o: s.o, d: s.d, round: k + 1 }; break; }
+      if (s.sq !== undefined && s.sq !== i) continue;
+      if (!cells[i] && grid[i] === s.o) { cells[i] = { o: s.o, d: s.d, round: k + 1, joker: s.joker }; break; }
     }
   });
   return cells;
@@ -1478,9 +1697,17 @@ function showResult(res) {
   let x = G.x0;
   const seqWith = ds => (ch, k) => isDiag ? { o: ch % 4, d: ds[k], onDiag: ch >= 4 } : { o: ch, d: ds[k] };
   const solDs = res.solDigits || digits;
-  const solSeq = inv
-    ? res.solOps.map((dg, k) => { x = OPS[digits[k]](x, dg); return { o: digits[k], d: dg }; })
-    : res.solOps.map((ch, k) => { x = OPS[ch % 4](x, solDs[k]); return seqWith(solDs)(ch, k); });
+  const walk = G.mode === 'walk';
+  // a path of choices -> squares with sign and digit, following the number along to value the joker
+  const seqOf = (chs, ds) => { let y = G.x0; return chs.map((ch, k) => {
+    if (inv) { y = OPS[ds[k]](y, ch); return { o: ds[k], d: ch }; }
+    if (walk) { const o = G.grid[ch]; y = OPS[o](y, ds[k]); return { o, d: ds[k], sq: ch }; }
+    const o = ch % 4, v = ds[k] === 0 ? jokerVal(o, y) : ds[k];
+    y = OPS[o](y, v);
+    return isDiag ? { o, d: v, onDiag: ch >= 4 } : { o, d: v, joker: ds[k] === 0 };
+  }); };
+  const solSeq = seqOf(res.solOps, solDs);
+  for (const s of solSeq) x = OPS[s.o](x, s.d);
   const xs = x, xp = G.x;
   const H = hindsightFor(G.spec, G.x0, digits);
 
@@ -1568,28 +1795,29 @@ function showResult(res) {
       : 'Skill looks only at your choices. In each round, a choice that matched the solver\u2019s gets full credit, a choice no better than a random tap gets none, and anything in between gets partial credit. Rounds where more was at stake count for more. Luck is the rest: your score minus your skill. It shows how the ' + (inv ? 'signs' : 'digits') + ' and your choices worked out together. ') +
     'The best and worst final numbers possible with hindsight are shown for information only.';
 
-  const youCells = G.used.map((u, i) => ({ o: inv ? u.o : G.grid[i], d: u.d, round: u.round }));
+  const youCells = G.used.map((u, i) => ({ o: inv ? u.o : G.grid[i], d: u.d, round: u.round, joker: u.joker }));
   const minis = [
     ['your grid', youCells, xp],
     ['the solver’s grid', inv ? placeInverse(G.grid, solSeq) : placeOnGrid(G.grid, solSeq, byRow), xs],
     ['best with hindsight', inv ? placeInverse(G.grid, H.bestPath.map((dg, k) => ({ o: digits[k], d: dg })))
-      : placeOnGrid(G.grid, H.bestPath.map(seqWith(H.bestDigits || digits)), byRow), H.best],
+      : placeOnGrid(G.grid, seqOf(H.bestPath, H.bestDigits || digits), byRow), H.best],
   ];
   $('minis').innerHTML = minis.map(([lab, cells, fin]) =>
     '<div class="mini"><div class="mg">' +
-    cells.map(cl => '<div class="mc o' + cl.o + ' num">' + SIGN[cl.o] + ' ' + cl.d + '<small>' + cl.round + '</small></div>').join('') +
+    cells.map(cl => '<div class="mc o' + cl.o + ' num">' + SIGN[cl.o] + ' ' + cl.d + (cl.joker ? '\u2605' : '') + '<small>' + cl.round + '</small></div>').join('') +
     '</div><span class="lab">' + lab + '</span><div class="fin num">' + fmt(fin) + '</div></div>'
   ).join('');
 
   // the rounds, each with its luck and the cost of the choice, in score points
   const where = ch => isDiag ? (ch >= 4 ? ON_DIAG : OFF_DIAG) : '';
   $('rounds').innerHTML = judged.map((j, k) => {
-    const after = OPS[j.o](j.x, j.d);
+    const after = OPS[j.o](j.x, j.val);
     const lp = pts(j.drawLuck);
     let tags = '';
     if (!nerd) {
-      if (lp >= 5) tags += '<span class="tag t-good">lucky ' + (inv ? 'sign' : 'digit') + '</span>';
-      else if (lp <= -5) tags += '<span class="tag t-bad">unlucky ' + (inv ? 'sign' : 'digit') + '</span>';
+      const what = inv ? 'sign' : j.d === 0 ? 'joker' : 'digit';
+      if (lp >= 5) tags += '<span class="tag t-good">lucky ' + what + '</span>';
+      else if (lp <= -5) tags += '<span class="tag t-bad">unlucky ' + what + '</span>';
     }
     if (j.same) tags += '<span class="tag t-good">best choice</span>';
     else if (j.credit === null) tags += '<span class="tag t-flat">nothing at stake</span>';
@@ -1605,10 +1833,13 @@ function showResult(res) {
       else s += 'From your position, the solver would have used the ' + j.b + '. ' +
         'The final number to expect on average from that position was ' + fmt(j.q[j.ch]) + ' with your choice and ' + fmt(j.q[j.b]) + ' with the solver’s choice.';
     } else {
-      s = '<b>Round ' + (k + 1) + '.</b> Your number was ' + fmt(j.x) + ' and the digit was ' + j.d + '. ' +
-        'You chose <span class="c' + j.o + '">' + WORD[j.o] + '</span>' + where(j.ch) + ', so your number became ' + fmt(after) + '. ';
+      const bo = walk ? G.grid[j.b] : j.b % 4;
+      const at = sq => walk ? ' (' + PLACE[sq] + ')' : '';
+      s = '<b>Round ' + (k + 1) + '.</b> Your number was ' + fmt(j.x) + (j.d === 0 ? ' and the joker came. ' : ' and the digit was ' + j.d + '. ') +
+        'You chose <span class="c' + j.o + '">' + WORD[j.o] + '</span>' + where(j.ch) + at(j.i) +
+        (j.d === 0 ? ', where the joker counted as ' + j.val : '') + ', so your number became ' + fmt(after) + '. ';
       if (j.same) s += 'The solver would have chosen the same.';
-      else s += 'From your position, the solver would have chosen <span class="c' + (j.b % 4) + '">' + WORD[j.b % 4] + '</span>' + where(j.b) + '. ' +
+      else s += 'From your position, the solver would have chosen <span class="c' + bo + '">' + WORD[bo] + '</span>' + where(j.b) + at(j.b) + '. ' +
         (nerd
           ? 'The best final number still reachable from that position was ' + fmt(j.q[j.ch]) + ' with your choice and ' + fmt(j.q[j.b]) + ' with the solver’s choice.'
           : 'The final number to expect on average from that position was ' + fmt(j.q[j.ch]) + ' with your choice and ' + fmt(j.q[j.b]) + ' with the solver’s choice.');
