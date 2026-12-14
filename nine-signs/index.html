@@ -1337,8 +1337,6 @@ const VARIANTS = [
     desc: 'You see all nine digits before the game begins, but not the order in which they will come. In each round one of the remaining digits is picked at random and you must play it.' },
   { id: 'nerd', name: 'The nerd\u2019s variant', label: 'The nerd\u2019s variant',
     desc: 'You see all nine digits and the order in which they will come, right from the start. No luck is left, only thinking ahead. The solver plays with perfect hindsight, so its score is always 100.' },
-  { id: 'joker', name: 'The joker', label: 'The joker',
-    desc: 'The digits come as in the classic game, but one of the nine is a joker. You know it will come, you do not know when. The joker becomes the best digit for whatever square you put it on.' },
   { id: 'rows', name: 'Row by row', label: 'Row by row',
     desc: 'The digits come as in the classic game, but you fill the grid one row at a time: the first three digits go into the top row, the next three into the middle row, the last three into the bottom row. Within a row, you choose the square.' },
   { id: 'diag', name: 'The diagonal', label: 'The diagonal',
@@ -1347,6 +1345,8 @@ const VARIANTS = [
     desc: 'The digits come as in the classic game, but after your first square, each new square must touch the one before, sideways or diagonally, like a king in chess. You plan a route through the grid.' },
   { id: 'chain', name: 'The chain', label: 'The chain',
     desc: 'Only the first digit is drawn at random. After that, each digit is the last non-zero digit before the decimal point of your current number, so your own choices decide which digits come. Nothing is left to chance.' },
+  { id: 'joker', name: 'The joker', label: 'The joker',
+    desc: 'The digits come as in the classic game, but one of the nine is a joker. You know it will come, you do not know when. The joker becomes the best digit for whatever square you put it on.' },
   { id: 'inverse', name: 'The inverse', label: 'The inverse',
     desc: 'The grid is turned around. The squares hold nine digits, and in each round a sign drops in: plus, minus, times or divided by, each equally likely. You choose which digit to use it on.' },
 ];
